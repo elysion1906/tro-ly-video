@@ -39,19 +39,7 @@ Khi người dùng dán link `https://github.com/elysion1906/tro-ly-video.git` v
 
 </details>
 
----
-
-## 🛠️ Hoặc cài đặt thủ công 1 chạm
-
-### Yêu cầu hệ thống
-- **Node.js ≥ 20**
-- **Microsoft Edge** hoặc **Google Chrome** (dùng để render chuyển động HTML5/SVG mượt)
-- **Không cần** cài PowerPoint, LibreOffice hay FFmpeg rời (đã tích hợp sẵn `ffmpeg-static`)
-
-### 3 bước cài đặt không cần gõ lệnh
-1. Bấm nút xanh **Code → Download ZIP** ở đầu trang GitHub này rồi giải nén ra máy.
-2. Mở thư mục vừa giải nén → nhấp đúp file **`cai-dat.bat`** trên Windows *(hoặc chạy `cai-dat.sh` trên macOS / Linux)*.
-3. Chờ báo **`=== HOAN TAT! ===`**, sau đó mở **Antigravity → Plugins → bật "Trợ Lý Dựng Video"** là dùng được ngay.
+*Yêu cầu máy tính có sẵn **Node.js ≥ 20** và **Microsoft Edge** hoặc **Google Chrome** — không cần cài thêm FFmpeg hay PowerPoint.*
 
 ---
 
