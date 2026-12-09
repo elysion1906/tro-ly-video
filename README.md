@@ -48,17 +48,10 @@ Khi người dùng dán link `https://github.com/elysion1906/tro-ly-video.git` v
 - **Microsoft Edge** hoặc **Google Chrome** (dùng để render chuyển động HTML5/SVG mượt)
 - **Không cần** cài PowerPoint, LibreOffice hay FFmpeg rời (đã tích hợp sẵn `ffmpeg-static`)
 
-### Chạy script cài đặt
-```bash
-git clone --depth 1 https://github.com/elysion1906/tro-ly-video.git
-cd tro-ly-video
-node install.mjs
-```
-Hoặc:
-- **Windows:** Nhấp đúp `cai-dat.bat` *(chạy không dừng: `cai-dat.bat --yes`)*
-- **macOS / Linux:** `chmod +x cai-dat.sh && ./cai-dat.sh`
-
-Sau khi cài xong, mở **Antigravity → Plugins → bật "Trợ Lý Dựng Video"** là dùng được ngay.
+### 3 bước cài đặt không cần gõ lệnh
+1. Bấm nút xanh **Code → Download ZIP** ở đầu trang GitHub này rồi giải nén ra máy.
+2. Mở thư mục vừa giải nén → nhấp đúp file **`cai-dat.bat`** trên Windows *(hoặc chạy `cai-dat.sh` trên macOS / Linux)*.
+3. Chờ báo **`=== HOAN TAT! ===`**, sau đó mở **Antigravity → Plugins → bật "Trợ Lý Dựng Video"** là dùng được ngay.
 
 ---
 
