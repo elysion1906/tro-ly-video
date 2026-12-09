@@ -356,7 +356,7 @@ const html = `<!DOCTYPE html>
           <div id="review-banner" class="info-banner warn" style="border-radius:0;padding:5px 12px;font-size:11px;flex-shrink:0">
             <span id="review-text">Kịch bản đang là bản nháp. Hãy biên tập rồi bấm Duyệt.</span>
             <div class="row" style="flex-shrink:0">
-              <button type="button" class="btn btn-sm btn-primary" id="btn-ai-rewrite-all">AI biên tập toàn bộ</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-ai-rewrite-all" title="Tạo lệnh gửi Khung Chat để dùng Quota Gói ChatGPT/Antigravity biên tập toàn bộ rồi trả kết quả về Studio">💬 Biên tập bằng Quota Gói</button>
               <button type="button" class="btn btn-sm btn-teal" id="btn-approve-script">Duyệt kịch bản</button>
             </div>
           </div>
@@ -458,12 +458,14 @@ const html = `<!DOCTYPE html>
                 </div>
                 <div class="ai-dock" id="chat-dock" style="border-radius:8px;border:1px solid var(--border);padding:8px">
                   <div class="row-between" style="margin-bottom:4px">
-                    <label style="margin:0">Lệnh AI sửa nội dung cảnh</label>
-                    <button type="button" class="btn btn-sm" id="btn-ai-fix-slide">AI viết lại cảnh</button>
+                    <label style="margin:0">Chỉnh Cảnh này bằng AI (Ưu tiên Quota Gói)</label>
+                    <button type="button" class="btn btn-sm" id="btn-ai-fix-slide" title="Viết lại nhanh bằng API Key rời hoặc bộ dựng cục bộ">Viết lại nhanh</button>
                   </div>
-                  <div class="row" style="flex-wrap:nowrap">
-                    <input type="text" id="chat-input" placeholder="VD: viết ngắn gọn hơn, thêm câu hỏi mở…" style="flex:1" />
-                    <button type="button" class="btn btn-sm btn-primary" id="btn-chat-send">AI sửa</button>
+                  <div class="hint" style="font-size:10px;margin-bottom:5px">Tạo lệnh gửi Khung Chat để dùng Quota Gói → kết quả tự trả về cảnh này.</div>
+                  <div class="row" style="flex-wrap:nowrap;gap:5px">
+                    <input type="text" id="chat-input" placeholder="VD: viết ngắn gọn hơn, vẽ thêm sơ đồ…" style="flex:1" />
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-chat-quota-scene" title="Tạo lệnh gửi sang Khung Chat để dùng Quota Gói ChatGPT / Antigravity">💬 Gửi Khung Chat</button>
+                    <button type="button" class="btn btn-sm" id="btn-chat-send" title="Chạy trực tiếp trong Studio bằng API Key rời">⚡ API Key</button>
                   </div>
                 </div>
               </div>
@@ -955,6 +957,9 @@ const html = `<!DOCTYPE html>
         <button type="button" class="btn btn-sm icon-btn" id="btn-creator-close">✕</button>
       </div>
       <div class="modal-body">
+        <div class="info-banner" style="font-size:11px;padding:7px 10px;border-color:rgba(20,184,166,0.45);background:rgba(20,184,166,0.09);color:#ccfbf1">
+          💡 <strong>Khuyên dùng Quota Gói:</strong> Bấm <strong>"💬 Gửi Khung Chat (Quota Gói)"</strong> để ChatGPT / Antigravity tự viết kịch bản &amp; vẽ sơ đồ bằng gói bạn đang có, rồi tự trả kết quả về giao diện cảnh Studio.
+        </div>
         <div>
           <label>1. Cách tạo</label>
           <div class="creator-mode-row">
@@ -1005,7 +1010,8 @@ const html = `<!DOCTYPE html>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-sm" id="btn-creator-cancel">Đóng</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btn-creator-run">✨ Tạo toàn bộ Video ngay</button>
+        <button type="button" class="btn btn-sm" id="btn-creator-run" title="Chạy trực tiếp trong Studio bằng Gemini API Key rời hoặc bộ dựng cục bộ">⚡ Tạo nhanh (API Key)</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-creator-chat-quota" title="Tạo lệnh gửi sang Khung Chat để dùng trọn Quota Gói ChatGPT / Antigravity">💬 Gửi Khung Chat (Quota Gói)</button>
       </div>
     </div>
   </div>

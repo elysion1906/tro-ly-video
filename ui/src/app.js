@@ -1613,15 +1613,62 @@ function buildAntigravityScenePrompt({ slideNumber, instruction = '', mode = 'co
 Cập nhật ngay bằng \`update_slide\` (hoặc \`save_lesson_package\` nếu yêu cầu áp dụng cho toàn bộ các cảnh) rồi gọi ngay \`open_studio\` để hiển thị kết quả lên Studio.`;
 }
 
+async function copyTextReliable(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* fallback below */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function buildQuotaProjectPrompt({ mode = 'from_file_and_prompt', genre = 'auto', sceneCount = 8, aspectRatio = 'auto', instruction = '' } = {}) {
+  const arText = aspectRatio && aspectRatio !== 'auto' ? aspectRatio : '16:9';
+  const note = String(instruction || '').trim();
+  const baseLine = mode === 'from_prompt'
+    ? `Hãy dùng Trợ Lý Dựng Video tạo mới trọn bộ Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "obsidian_pro", subtitleStyle "cinema") theo yêu cầu: "${note}".`
+    : (mode === 'restyle_all'
+      ? `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc các cảnh hiện tại, giữ nguyên nội dung chính nhưng phối lại đa dạng mẫu điện ảnh, khung hình ${arText} và vẽ lại sơ đồ svgVisual trực quan (không dùng màu tím).`
+      : `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc toàn bộ tài liệu gốc đang mở, loại bỏ trang bìa/mục lục/tiêu đề lặp và biên tập thành Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "obsidian_pro", subtitleStyle "cinema")${note ? ` theo định hướng: "${note}"` : ''}.`);
+  const genreHint = genre && genre !== 'auto' ? ` Thể loại ưu tiên: ${genre}.` : '';
+  return `${baseLine}${genreHint} Yêu cầu: Title 4–7 từ, mỗi cảnh 2–3 ý cô đọng (<= 48 ký tự), lời thoại văn nói tiếng Việt tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với ý trên hình và svgVisual (dùng data-draw="1", data-step="0..2", cấm màu tím). Cuối cùng gọi save_lesson_package và open_studio (không sửa mã nguồn plugin).`;
+}
+
+function buildQuotaScenePrompt(slideNum, instruction = '') {
+  const note = String(instruction || '').trim();
+  const ask = note
+    ? `chỉnh sửa Cảnh ${slideNum} theo yêu cầu: "${note}"`
+    : `viết lại Cảnh ${slideNum} cho sắc gọn hơn (title 4–7 từ, 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên khớp 1–1 với ý trên hình) và vẽ sơ đồ svgVisual trực quan nếu phù hợp`;
+  return `Hãy gọi get_project trong Trợ Lý Dựng Video, sau đó ${ask} (cấm màu tím trong SVG, không sửa mã nguồn plugin). Cuối cùng gọi update_slide với slide_number=${slideNum} và gọi open_studio.`;
+}
+
 async function sendPromptToChat(text) {
   if (!canMessage) {
-    try { await navigator.clipboard.writeText(text); } catch { /* ignore */ }
-    showAlert('Bạn đang mở ở chế độ toàn trang nên AI không nhận lệnh trực tiếp được. Đã sao chép lệnh — hãy dán vào ô chat của Antigravity (hoặc mở Trợ Lý Dựng Video ở khung bên cuộc trò chuyện).');
+    const copied = await copyTextReliable(text);
+    const msg = copied
+      ? '✅ Đã sao chép lệnh dùng Quota Gói! Bước 1: Dán (Ctrl+V) vào khung chat ChatGPT / Antigravity → Bước 2: Quay lại tab này, cảnh mới sẽ tự động hiện ra (hoặc bấm ↻).'
+      : `Hãy sao chép lệnh sau và dán vào khung chat ChatGPT / Antigravity:\n\n${text}`;
+    setStatus('✅ Đã sao chép lệnh dùng Quota Gói — dán vào khung chat để AI xử lý');
+    showAlert(msg);
     return;
   }
   try {
     await app.sendMessage({ role: 'user', content: [{ type: 'text', text }] });
-    setStatus('✨ Đang dùng AI của Antigravity để biên tập & dựng cảnh…', true);
+    setStatus('✨ Đã gửi lệnh sang Khung Chat (dùng Quota Gói) — kết quả sẽ tự cập nhật về Studio…', true);
   } catch (err) {
     showAlert(err.message);
   }
@@ -1994,6 +2041,27 @@ function bindEvents() {
       document.querySelectorAll('.creator-genre-btn').forEach((b) => b.classList.toggle('active', b === btn));
     };
   });
+  if ($('btn-creator-chat-quota')) {
+    $('btn-creator-chat-quota').onclick = async () => {
+      const instruction = ($('creator-prompt')?.value || '').trim();
+      if (creatorMode === 'from_prompt' && !instruction) {
+        showAlert('Hãy nhập mô tả nội dung bạn muốn tạo video.');
+        return;
+      }
+      const sceneCount = Number($('creator-scene-count')?.value || 8);
+      const aspectRatio = $('creator-aspect')?.value || 'auto';
+      closeCreatorModal();
+      showAlert('');
+      const promptText = buildQuotaProjectPrompt({
+        mode: creatorMode,
+        genre: creatorGenre,
+        sceneCount,
+        aspectRatio,
+        instruction,
+      });
+      await sendPromptToChat(promptText);
+    };
+  }
   if ($('btn-creator-run')) {
     $('btn-creator-run').onclick = async () => {
       const instruction = ($('creator-prompt')?.value || '').trim();
@@ -2029,8 +2097,15 @@ function bindEvents() {
     };
   }
   $('btn-ai-rewrite-all').onclick = async () => {
-    await runAiAction('rewrite_all', '', false);
-    await renderCurrentSlideStage();
+    const count = Math.max(6, Math.min(12, (state.scenes || []).length || 8));
+    const promptText = buildQuotaProjectPrompt({
+      mode: 'from_file_and_prompt',
+      genre: 'auto',
+      sceneCount: count,
+      aspectRatio: state.aspectRatio || '16:9',
+      instruction: '',
+    });
+    await sendPromptToChat(promptText);
   };
   $('btn-approve-script').onclick = async () => {
     syncActiveSceneFields();
@@ -2961,6 +3036,13 @@ function bindEvents() {
     });
   }
 
+  if ($('btn-chat-quota-scene')) {
+    $('btn-chat-quota-scene').onclick = async () => {
+      const val = $('chat-input').value.trim();
+      $('chat-input').value = '';
+      await sendPromptToChat(buildQuotaScenePrompt(currentSlideNum, val));
+    };
+  }
   $('btn-chat-send').onclick = async () => {
     const val = $('chat-input').value.trim();
     if (val) {
@@ -2972,7 +3054,8 @@ function bindEvents() {
   $('chat-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      $('btn-chat-send').click();
+      if ($('btn-chat-quota-scene')) $('btn-chat-quota-scene').click();
+      else $('btn-chat-send').click();
     }
   });
 
@@ -3025,7 +3108,25 @@ try {
   if (ctx?.theme) applyDocumentTheme(ctx.theme);
   if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
   canMessage = Boolean(app.getHostCapabilities()?.message);
-  $('chat-dock').style.display = canMessage ? 'flex' : 'none';
+  if ($('chat-dock')) $('chat-dock').style.display = 'flex';
+
+  let lastFocusSyncAt = 0;
+  window.addEventListener('focus', async () => {
+    const now = Date.now();
+    if (now - lastFocusSyncAt < 2000 || isExporting || isRecording || document.hidden) return;
+    lastFocusSyncAt = now;
+    try {
+      const prevSig = JSON.stringify({ t: state.title || '', s: state.scenes || [] });
+      const fresh = (await callTool('app_get_state', {}))?.structuredContent;
+      if (!fresh) return;
+      const nextSig = JSON.stringify({ t: fresh.title || '', s: fresh.scenes || [] });
+      if (nextSig !== prevSig) {
+        applyState(fresh);
+        await renderCurrentSlideStage();
+        setStatus('Đã tự động đồng bộ kết quả mới từ Khung Chat ✓');
+      }
+    } catch { /* ignore */ }
+  });
 
   const stRes = await callTool('app_get_state', {});
   if (stRes?.structuredContent) applyState(stRes.structuredContent);
