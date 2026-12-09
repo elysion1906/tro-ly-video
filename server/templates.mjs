@@ -1,0 +1,1062 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const SERIF_STACK = "'Palatino Linotype','Book Antiqua','Cambria','Times New Roman',serif";
+
+export const ASPECT_RATIOS = {
+  '16:9': { label: '16:9 Ngang · YouTube / Bài giảng', '720p': [1280, 720], '1080p': [1920, 1080], preview: [1280, 720], isPortrait: false },
+  '9:16': { label: '9:16 Dọc · TikTok / Shorts / Reels', '720p': [720, 1280], '1080p': [1080, 1920], preview: [720, 1280], isPortrait: true },
+  '1:1': { label: '1:1 Vuông · Facebook / Instagram', '720p': [720, 720], '1080p': [1080, 1080], preview: [900, 900], isPortrait: true },
+  '4:5': { label: '4:5 Dọc vừa · Feed Di động', '720p': [864, 1080], '1080p': [1080, 1350], preview: [864, 1080], isPortrait: true },
+};
+
+export const VISUAL_THEMES = [
+  { id: 'obsidian_pro', name: 'Tài Liệu Tối Hiện Đại (Đồng nhất)', desc: 'Nền tối Obsidian sâu, cam & ngọc dịu mắt — mượt mà suốt video.' },
+  { id: 'vox_editorial', name: 'NotebookLM / Vox Sáng Tinh Tế', desc: 'Giấy kem ấm #F5F1E8, chữ mực đậm, tương phản cao chuẩn tạp chí.' },
+  { id: 'cinema_history', name: 'Lịch Sử Điện Ảnh Trầm Ấm', desc: 'Tông nâu vàng lưu trữ cổ điển, ánh sáng rạp chiếu phim.' },
+  { id: 'creative_free', name: 'Sáng Tạo Tự Do (HTML/SVG riêng)', desc: 'Ưu tiên giữ nguyên thiết kế riêng do AI Chat sáng tác.' },
+  { id: 'none', name: 'Tự do theo từng mẫu (Đa sắc)', desc: 'Mỗi mẫu giữ bảng màu riêng biệt.' },
+];
+
+export const TEMPLATE_CATALOG = [
+  { id: 'chapter-hook', name: 'Mở Màn Điện Ảnh', tag: 'Hook · Vox / Essay', desc: 'Tiêu đề serif lớn, số chương chìm parallax và đường chân trời phát sáng.', colors: ['#0B0D12', '#F97316', '#FDE68A'] },
+  { id: 'svg-flowchart', name: 'Sơ Đồ Quy Trình Tự Vẽ', tag: 'Quy trình · Sơ đồ SVG', desc: 'Tự vẽ mũi tên & các nút quy trình SVG nối tiếp nhau theo lời đọc.', colors: ['#09111A', '#38BDF8', '#F97316'] },
+  { id: 'documentary-stage', name: 'Sân Khấu Tài Liệu', tag: 'Kể chuyện · Đồ họa SVG', desc: 'Bố cục chia 60/40 kiểu Vox: đồ họa SVG tự vẽ bên trái + ý đắt bên phải.', colors: ['#0B0D10', '#F97316', '#14B8A6'] },
+  { id: 'illustrated-paper', name: 'Giấy Cổ Điển', tag: 'Lịch sử · Ấm áp', desc: 'Nền giấy lưu trữ vân hạt, chữ serif cổ điển, khung mực và dấu triện đỏ.', colors: ['#F4EFE4', '#B91C1C', '#1C1917'] },
+  { id: 'data-story', name: 'Biểu Đồ Dữ Liệu Vox', tag: 'Số liệu · Infographic', desc: 'Thanh biểu đồ SVG tự vẽ + bộ đếm số liệu lớn trực quan.', colors: ['#071318', '#0EA5E9', '#10B981'] },
+  { id: 'timeline-chronicle', name: 'Trục Thời Gian Lịch Sử', tag: 'Tiến trình · Cột mốc', desc: 'Trục thời gian vẽ tiến tới từng mốc sự kiện phát sáng theo nhịp nói.', colors: ['#0F172A', '#F59E0B', '#38BDF8'] },
+  { id: 'split-compare', name: 'Đối Chiếu Điện Ảnh', tag: 'So sánh · Trước / Sau', desc: 'Chia đôi 2 cực đối lập với vách ngăn sáng trượt động ở giữa.', colors: ['#0D1117', '#14B8A6', '#F97316'] },
+  { id: 'quote-cinema', name: 'Trích Dẫn & Kết Bài', tag: 'Thông điệp · Sâu lắng', desc: 'Khung điện ảnh tập trung tuyệt đối vào một câu đắt giá.', colors: ['#0A0A0C', '#F97316', '#E2E8F0'] },
+  { id: 'tech-blueprint', name: 'Bản Vẽ Kỹ Thuật', tag: 'Công nghệ · Hệ thống', desc: 'Lưới blueprint kỹ thuật, sóng sin vector và nút kết nối xanh lam.', colors: ['#06111C', '#0EA5E9', '#10B981'] },
+  { id: 'podcast-wave', name: 'Phòng Thu Sóng Âm', tag: 'Podcast · Triết lý', desc: 'Không gian trầm ấm với 40 cột sóng âm chuyển động theo giọng.', colors: ['#120F0D', '#D97706', '#F5F5F4'] },
+  { id: 'product-showcase', name: 'Trình Diễn Hình / Slide', tag: 'Minh họa · Ảnh gốc', desc: 'Khung trưng bày ảnh nhúng từ slide kèm chú thích điện ảnh.', colors: ['#0B121E', '#38BDF8', '#22C55E'] },
+  { id: 'kinetic-shorts', name: 'Kinetic Typography 9:16', tag: 'Shorts · TikTok / Reels', desc: 'Chữ động bật nhịp mạnh mẽ từng từ, giữ chân 3 giây đầu.', colors: ['#090D16', '#FACC15', '#FB7185'] },
+  { id: 'movie-review-cinema', name: 'Review Phim Điện Ảnh', tag: 'Review · Phim / Kịch tính', desc: 'Khung 2.39:1 rạp chiếu phim, chữ đỏ-vàng giật tít & điểm nhấn kịch tính.', colors: ['#090607', '#DC2626', '#F59E0B'] },
+  { id: 'affiliate-promo', name: 'Bán Hàng / Affiliate', tag: 'Sale · Chốt đơn nhanh', desc: 'Thẻ nổi bật ưu đãi, mũi tên chỉ điểm & nhịp chuyển nhanh kiểu Trạm AI.', colors: ['#0B0D10', '#F97316', '#10B981'] },
+  { id: 'spatial-flow', name: 'Không Gian 3D (Spatial Flow)', tag: '3D · Công nghệ / Kiến trúc', desc: 'Lưới phối cảnh 3D chiều sâu, thẻ kính nổi & ánh sáng cyan hiện đại.', colors: ['#061018', '#06B6D4', '#14B8A6'] },
+  { id: 'pixel-arcade', name: 'Phong Cách Pixel Retro', tag: 'Pixel · Game / Sáng tạo', desc: 'Khung viền pixel cổ điển sắc nét, thanh điểm số & nhịp retro cuốn hút.', colors: ['#0A110E', '#22C55E', '#F59E0B'] },
+];
+
+const TEMPLATE_ALIASES = {
+  'documentary-dark': 'documentary-stage',
+  'editorial-light': 'illustrated-paper',
+};
+
+export function resolveDimensions(aspectRatio = '16:9', resolution = '720p') {
+  const spec = ASPECT_RATIOS[aspectRatio] || ASPECT_RATIOS['16:9'];
+  return resolution === '1080p' ? spec['1080p'] : spec['720p'];
+}
+
+function esc(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function imageToDataUrl(imagePath) {
+  if (!imagePath || !fs.existsSync(imagePath)) return '';
+  try {
+    const ext = path.extname(imagePath).toLowerCase().replace('.', '') || 'png';
+    const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+    const b64 = fs.readFileSync(imagePath).toString('base64');
+    return `data:${mime};base64,${b64}`;
+  } catch {
+    return '';
+  }
+}
+
+// Deterministic Cinema Motion Core v4 (Voice-Driven Spotlight + Keyword Highlight) shared by MP4 renderer and Side-Pane Monitor
+export const MOTION_CORE_JS = `
+(function(){
+  var POINT_SEL = '.card,.item,.node,.bar-row,.q-item,.ed-card,.kpi,.col .pt,.tl-item,.co,.chip,[data-step]';
+  var STOPWORDS = {
+    va:1,cua:1,la:1,cac:1,mot:1,nhung:1,trong:1,cho:1,voi:1,de:1,duoc:1,nay:1,do:1,khi:1,nhu:1,
+    tai:1,tu:1,den:1,ve:1,hay:1,se:1,da:1,dang:1,co:1,khong:1,bi:1,ma:1,thi:1,boi:1,vi:1,nen:1,
+    sau:1,truoc:1,buoc:1,canh:1,phan:1,y:1,ban:1,chung:1,ta:1,hon:1,rat:1,lai:1,cung:1,chi:1,nhieu:1,moi:1,nguoi:1
+  };
+  function clamp(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function easeOut(v){ return 1 - Math.pow(1 - clamp(v), 3); }
+  function easeInOut(v){ v = clamp(v); return v < 0.5 ? 2*v*v : 1 - Math.pow(-2*v + 2, 2) / 2; }
+  function normVi(s){
+    try {
+      return String(s || '')
+        .normalize('NFD')
+        .replace(/[\\u0300-\\u036f]/g, '')
+        .replace(/[đĐ]/g, 'd')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    } catch {
+      return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+  }
+  function extractKeywords(s){
+    var parts = normVi(s).split(/\\s+/);
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var tk = parts[i];
+      if (tk && tk.length >= 2 && !STOPWORDS[tk] && !seen[tk]) {
+        seen[tk] = 1;
+        out.push(tk);
+      }
+    }
+    return out;
+  }
+  function isSvgNode(el){
+    return Boolean(el && el.namespaceURI && el.namespaceURI.indexOf('svg') >= 0);
+  }
+  function wrapHtmlWords(el){
+    if (!el || isSvgNode(el)) return;
+    if (el.querySelector && el.querySelector('.tt-w')) return;
+    var doc = el.ownerDocument || document;
+    var skipTags = { SVG:1, SCRIPT:1, STYLE:1 };
+    function walk(node){
+      if (!node) return;
+      if (node.nodeType === 1) {
+        if (skipTags[node.tagName] || isSvgNode(node)) return;
+        if (node.hasAttribute && (node.hasAttribute('data-count-to') || node.hasAttribute('data-no-wrap'))) return;
+        if (node.classList && (node.classList.contains('num') || node.classList.contains('badge') || node.classList.contains('idx') || node.classList.contains('kicker') || node.classList.contains('tt-w'))) return;
+        var children = [];
+        for (var i = 0; i < node.childNodes.length; i++) children.push(node.childNodes[i]);
+        for (var j = 0; j < children.length; j++) walk(children[j]);
+      } else if (node.nodeType === 3) {
+        var txt = node.nodeValue || '';
+        if (!txt.trim()) return;
+        var parts = txt.split(/(\\s+)/);
+        var frag = doc.createDocumentFragment();
+        for (var p = 0; p < parts.length; p++) {
+          var part = parts[p];
+          if (!part) continue;
+          if (/^\\s+$/.test(part)) {
+            frag.appendChild(doc.createTextNode(part));
+          } else {
+            var sp = doc.createElement('span');
+            sp.className = 'tt-w';
+            var nk = normVi(part);
+            if (nk && !STOPWORDS[nk] && nk.length >= 2) sp.setAttribute('data-norm', nk);
+            sp.textContent = part;
+            frag.appendChild(sp);
+          }
+        }
+        if (node.parentNode) node.parentNode.replaceChild(frag, node);
+      }
+    }
+    walk(el);
+  }
+  function prepare(root){
+    var items = root.querySelectorAll(POINT_SEL);
+    items.forEach(function(el, i){
+      if (!el.hasAttribute('data-tt-reveal')) {
+        var stepAttr = el.getAttribute('data-step');
+        el.setAttribute('data-tt-reveal', stepAttr !== null ? stepAttr : String(i));
+      }
+      el.style.animation = 'none';
+      el.style.opacity = '0';
+      var fill = el.querySelector('.bar-fill');
+      if (fill) { fill.style.animation = 'none'; fill.style.transformOrigin = 'left'; fill.style.transform = 'scaleX(0)'; }
+    });
+    var drawEls = root.querySelectorAll('[data-draw],[data-svg-stage] path,[data-svg-stage] line,[data-svg-stage] polyline,[data-svg-stage] circle,[data-svg-stage] rect');
+    drawEls.forEach(function(el, i){
+      if (el.getAttribute('data-no-draw') === '1') return;
+      try {
+        if (typeof el.getTotalLength === 'function') {
+          var len = el.getTotalLength();
+          if (len > 0 && isFinite(len)) {
+            el.setAttribute('data-tt-len', len.toFixed(1));
+            el.setAttribute('data-tt-didx', String(i));
+            var stepOwner = el.closest ? el.closest('[data-tt-reveal],[data-step]') : null;
+            if (stepOwner) {
+              var ps = stepOwner.getAttribute('data-tt-reveal');
+              if (ps === null) ps = stepOwner.getAttribute('data-step');
+              if (ps !== null) el.setAttribute('data-tt-pstep', ps);
+            }
+            el.style.strokeDasharray = len.toFixed(1);
+            el.style.strokeDashoffset = len.toFixed(1);
+          }
+        }
+      } catch {}
+    });
+    root.__ttSyncCache = null;
+    return items.length;
+  }
+  function flattenSpokenWords(cues){
+    var flat = [];
+    if (!Array.isArray(cues)) return flat;
+    for (var i = 0; i < cues.length; i++) {
+      var c = cues[i];
+      if (!c) continue;
+      if (Array.isArray(c.words) && c.words.length) {
+        for (var j = 0; j < c.words.length; j++) {
+          var w = c.words[j];
+          var tok = normVi(w && w.text);
+          if (tok) flat.push({ tok: tok, start: Number(w.start || 0), end: Number(w.end || w.start || 0) });
+        }
+      } else if (c.text) {
+        var toks = normVi(c.text).split(/\\s+/);
+        var cs = Number(c.start || 0);
+        var ce = Math.max(cs + 0.1, Number(c.end || cs + 0.5));
+        var valid = [];
+        for (var k = 0; k < toks.length; k++) if (toks[k]) valid.push(toks[k]);
+        for (var m = 0; m < valid.length; m++) {
+          var ws = cs + ((ce - cs) * m) / Math.max(1, valid.length);
+          var we = cs + ((ce - cs) * (m + 1)) / Math.max(1, valid.length);
+          flat.push({ tok: valid[m], start: ws, end: we });
+        }
+      }
+    }
+    return flat;
+  }
+  function computeStepTimings(root, items, maxIdx, cues, d){
+    var count = maxIdx + 1;
+    var cacheKey = maxIdx + '|' + d.toFixed(2) + '|' + (cues ? cues.length : 0) + '|' + (cues && cues[0] ? (cues[0].text || '') : '');
+    if (root.__ttSyncCache && root.__ttSyncCache.key === cacheKey) {
+      return root.__ttSyncCache.starts;
+    }
+    var stepTexts = [];
+    for (var k = 0; k <= maxIdx; k++) stepTexts[k] = '';
+    items.forEach(function(el){
+      var idx = Math.max(0, Math.min(maxIdx, Number(el.getAttribute('data-tt-reveal') || 0)));
+      var cueHint = el.getAttribute('data-cue') || '';
+      var bodyTxt = el.textContent || '';
+      stepTexts[idx] += ' ' + cueHint + ' ' + bodyTxt;
+    });
+
+    var flat = flattenSpokenWords(cues);
+    var starts = [0];
+    var cursor = 0;
+    var activeStep = d / Math.max(1, count);
+
+    for (var s = 1; s <= maxIdx; s++) {
+      var kws = extractKeywords(stepTexts[s]);
+      var kwMap = {};
+      for (var q = 0; q < kws.length; q++) kwMap[kws[q]] = 1;
+      var bestScore = 0;
+      var bestIdx = -1;
+      var minStart = Math.max(starts[s - 1] + 0.45, 0.4);
+      var maxStart = Math.max(minStart, d - 0.6);
+
+      if (flat.length && kws.length) {
+        for (var wi = cursor; wi < flat.length; wi++) {
+          if (flat[wi].start < minStart) continue;
+          if (flat[wi].start > maxStart) break;
+          var score = 0;
+          var hitMap = {};
+          var firstHitIdx = -1;
+          var winEnd = Math.min(flat.length, wi + 10);
+          for (var wj = wi; wj < winEnd; wj++) {
+            var tk = flat[wj].tok;
+            if (kwMap[tk] && !hitMap[tk]) {
+              hitMap[tk] = 1;
+              if (firstHitIdx < 0) firstHitIdx = wj;
+              score += 1;
+              if (wj + 1 < winEnd && kwMap[flat[wj + 1].tok] && flat[wj + 1].tok !== tk) {
+                score += 2;
+              }
+            }
+          }
+          if (score > bestScore && firstHitIdx >= 0) {
+            bestScore = score;
+            bestIdx = firstHitIdx;
+          }
+        }
+      }
+
+      if (bestScore >= 1 && bestIdx >= 0) {
+        var matchedT = Math.max(minStart, Math.min(maxStart, flat[bestIdx].start));
+        starts[s] = Number(matchedT.toFixed(3));
+        cursor = bestIdx + 1;
+      } else {
+        var fb = (Array.isArray(cues) && cues.length >= 2 && count >= 2)
+          ? Number(cues[Math.min(cues.length - 1, Math.floor((s * cues.length) / count))]?.start ?? (s * activeStep))
+          : (s * activeStep);
+        starts[s] = Number(Math.max(minStart, Math.min(maxStart, fb)).toFixed(3));
+      }
+    }
+
+    root.__ttSyncCache = { key: cacheKey, starts: starts, flat: flat };
+    return starts;
+  }
+  function collectActiveSpokenSet(flat, t){
+    var set = {};
+    if (!flat || !flat.length) return set;
+    var lo = t - 0.38;
+    var hi = t + 0.14;
+    for (var i = 0; i < flat.length; i++) {
+      var w = flat[i];
+      if (w.end >= lo && w.start <= hi && w.tok && !STOPWORDS[w.tok] && w.tok.length >= 2) {
+        set[w.tok] = 1;
+      }
+    }
+    return set;
+  }
+  function apply(root, t, dur, cuesOpt){
+    var d = Math.max(0.5, Number(dur || 5));
+    var cues = Array.isArray(cuesOpt) ? cuesOpt : (typeof window !== 'undefined' && Array.isArray(window.__TT_CUES__) ? window.__TT_CUES__ : []);
+    var p = clamp(t / d);
+    var cam = root.querySelector('.tt-cam');
+    if (cam) {
+      var s = 1 + 0.055 * easeInOut(p);
+      var dx = -10 * p + 2.5 * Math.sin(t * 0.55);
+      var dy = -5 * p + 1.8 * Math.cos(t * 0.45);
+      cam.style.transform = 'scale(' + s.toFixed(4) + ') translate(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px)';
+      cam.style.opacity = Math.max(0.92, Math.min(1, 0.92 + (t / 0.2) * 0.08)).toFixed(3);
+    }
+    var glow = root.querySelector('.tt-glow');
+    if (glow) {
+      var gx = 8 + 44 * p + 6 * Math.sin(t * 0.7);
+      var gy = 4 + 14 * Math.sin(t * 0.45);
+      glow.style.transform = 'translate(' + gx.toFixed(2) + '%,' + gy.toFixed(2) + '%)';
+    }
+    var wm = root.querySelector('.tt-watermark');
+    if (wm) {
+      wm.style.transform = 'translateX(' + (-18 * p).toFixed(2) + 'px)';
+    }
+    root.querySelectorAll('.tt-mask-reveal').forEach(function(el){
+      var e = easeOut(Math.max(0.08, t / 0.45));
+      el.style.clipPath = 'inset(0 ' + ((1 - e) * 100).toFixed(1) + '% 0 0)';
+      el.style.opacity = Math.min(1, e * 1.4).toFixed(3);
+    });
+    var items = root.querySelectorAll('[data-tt-reveal]');
+    var maxIdx = 0;
+    items.forEach(function(el){ maxIdx = Math.max(maxIdx, Number(el.getAttribute('data-tt-reveal') || 0)); });
+    var count = maxIdx + 1;
+    var stepStarts = items.length ? computeStepTimings(root, items, maxIdx, cues, d) : [0];
+    if (typeof window !== 'undefined') window.__ttStepStarts = stepStarts.slice();
+    var flatWords = (root.__ttSyncCache && root.__ttSyncCache.flat) || flattenSpokenWords(cues);
+
+    var drawEls = root.querySelectorAll('[data-tt-len]');
+    var dn = drawEls.length;
+    if (dn) {
+      drawEls.forEach(function(el, i){
+        var len = Number(el.getAttribute('data-tt-len') || 0);
+        var pstepAttr = el.getAttribute('data-tt-pstep');
+        var start = 0;
+        var span = Math.max(0.45, Math.min(0.95, d * 0.16));
+        if (pstepAttr !== null) {
+          var ps = Math.max(0, Math.min(maxIdx, Number(pstepAttr || 0)));
+          start = ps <= 0 ? 0.12 : Math.max(0.15, Number(stepStarts[ps] || 0) - 0.22);
+        } else {
+          var drawSpan = Math.max(1.2, Number(stepStarts[maxIdx] || d * 0.45));
+          start = Math.min(drawSpan, i * Math.min(0.22, drawSpan / Math.max(1, dn)));
+        }
+        var e = easeOut((t - start) / span);
+        el.style.strokeDashoffset = (len * (1 - e)).toFixed(1);
+      });
+    }
+
+    if (items.length) {
+      items.forEach(function(el){
+        var i = Math.max(0, Math.min(maxIdx, Number(el.getAttribute('data-tt-reveal') || 0)));
+        var st = Number(stepStarts[i] || 0);
+        var nx = i < maxIdx ? Number(stepStarts[i + 1] || d) : d + 99;
+        var isSvg = isSvgNode(el);
+        var enterP = count > 1 ? easeOut((t - (st - 0.10)) / 0.58) : easeOut((t - 0.12) / 0.50);
+        var exitP = (count > 1 && i < maxIdx) ? easeInOut((t - (nx - 0.08)) / 0.52) : 0;
+        var hl = count > 1 ? clamp(enterP * (1 - exitP)) : enterP;
+        var isUpcoming = count > 1 && enterP < 0.02;
+        var isDone = count > 1 && i < maxIdx && exitP >= 0.98;
+        var active = hl >= 0.45;
+
+        var baseUpOp = isSvg ? 0.24 : 0.34;
+        var baseDoneOp = isSvg ? 0.72 : 0.62;
+        var op = baseUpOp + (1 - baseUpOp) * enterP - (1 - baseDoneOp) * exitP;
+        var ty = isSvg ? 0 : (8 * (1 - enterP) - 2.2 * hl);
+        var breath = hl > 0.25 ? (0.003 * Math.sin(Math.max(0, t - st) * 2.2) * hl) : 0;
+        var sc = (0.978 + (1 - 0.978) * enterP) + (isSvg ? 0.036 : 0.024) * hl - (isSvg ? 0.008 : 0.008) * exitP + breath;
+
+        el.style.opacity = clamp(op).toFixed(3);
+        el.style.transform = isSvg
+          ? ('scale(' + sc.toFixed(4) + ')')
+          : ('translateY(' + ty.toFixed(2) + 'px) scale(' + sc.toFixed(4) + ')');
+        el.style.zIndex = active ? '5' : '';
+
+        if (isSvg) {
+          var sat = 0.68 + 0.32 * hl;
+          var dsA = (0.72 * hl).toFixed(3);
+          var dsR = (13 * hl).toFixed(1);
+          el.style.filter = hl > 0.02
+            ? ('saturate(' + sat.toFixed(2) + ') drop-shadow(0 0 ' + dsR + 'px rgba(251,191,36,' + dsA + '))')
+            : ('saturate(' + sat.toFixed(2) + ')');
+        } else {
+          var cardEl = el.classList && el.classList.contains('tl-item') ? (el.querySelector('.tl-card') || el) : el;
+          if (hl > 0.02) {
+            var ringA = (0.82 * hl).toFixed(3);
+            var glowA = (0.24 * hl).toFixed(3);
+            var bgA = (0.12 * hl).toFixed(3);
+            var bgB = (0.045 * hl).toFixed(3);
+            cardEl.style.borderColor = 'rgba(251,191,36,' + Math.min(1, 0.35 + 0.65 * hl).toFixed(3) + ')';
+            cardEl.style.boxShadow = '0 0 0 2px rgba(251,191,36,' + ringA + '),0 0 ' + (24 * hl).toFixed(1) + 'px rgba(245,158,11,' + glowA + '),0 ' + (14 * hl).toFixed(1) + 'px ' + (30 * hl).toFixed(1) + 'px rgba(0,0,0,' + (0.36 * hl).toFixed(3) + ')';
+            cardEl.style.backgroundImage = 'linear-gradient(120deg,rgba(245,158,11,' + bgA + ') 0%,rgba(56,189,248,' + bgB + ') 100%)';
+          } else {
+            cardEl.style.borderColor = '';
+            cardEl.style.boxShadow = '';
+            cardEl.style.backgroundImage = '';
+          }
+          el.style.filter = count > 1 && hl < 0.98 ? ('saturate(' + (0.64 + 0.36 * hl).toFixed(2) + ')') : '';
+        }
+
+        el.classList.toggle('tt-active', active);
+        el.classList.toggle('tt-dim', !active && count > 1);
+        el.classList.toggle('tt-upcoming', isUpcoming);
+        el.classList.toggle('tt-done', isDone);
+
+        var fill = el.querySelector('.bar-fill');
+        if (fill) fill.style.transform = 'scaleX(' + easeOut((t - Math.max(0.15, st - 0.1)) / 0.72).toFixed(3) + ')';
+      });
+    }
+    root.querySelectorAll('[data-wave-bar]').forEach(function(el, idx){
+      var amp = 0.42 + 0.58 * Math.abs(Math.sin(t * 4.4 + idx * 0.52));
+      el.style.transform = 'scaleY(' + amp.toFixed(3) + ')';
+    });
+    root.querySelectorAll('.tt-kb-img').forEach(function(el){
+      var ks = 1 + 0.085 * easeInOut(p);
+      var kx = -14 * p;
+      var ky = -6 * p;
+      el.style.transform = 'scale(' + ks.toFixed(4) + ') translate(' + kx.toFixed(2) + 'px,' + ky.toFixed(2) + 'px)';
+    });
+    root.querySelectorAll('[data-mote]').forEach(function(el){
+      var idx = Number(el.getAttribute('data-mote') || 0);
+      var mdx = Math.sin(t * (0.45 + idx * 0.08) + idx * 1.3) * 14;
+      var mdy = -t * (7 + idx * 2) + Math.cos(t * 0.5 + idx) * 8;
+      var mop = 0.18 + 0.24 * (0.5 + 0.5 * Math.sin(t * 1.1 + idx * 0.9));
+      el.style.transform = 'translate(' + mdx.toFixed(1) + 'px,' + (mdy % 48).toFixed(1) + 'px)';
+      el.style.opacity = mop.toFixed(3);
+    });
+    root.querySelectorAll('[data-count-to]').forEach(function(el){
+      var target = Number(el.getAttribute('data-count-to') || 100);
+      var suffix = el.getAttribute('data-suffix') || '';
+      var row = el.closest('[data-tt-reveal]');
+      var idx = row ? Math.max(0, Math.min(maxIdx, Number(row.getAttribute('data-tt-reveal') || 0))) : 0;
+      var base = Math.max(0.15, Number(stepStarts[idx] || 0));
+      var val = Math.round(target * easeOut((t - base) / Math.max(0.75, d * 0.28)));
+      el.textContent = val + suffix;
+    });
+    var bar = root.querySelector('#tt-progress-fill');
+    if (bar) bar.style.width = (p * 100).toFixed(2) + '%';
+  }
+  window.__ttMotion = { prepare: prepare, apply: apply };
+})();
+`;
+
+function buildSubtitleCss(subtitleStyle = 'cinema', isPortrait = false) {
+  const st = String(subtitleStyle || 'cinema').toLowerCase();
+  const bottom = isPortrait ? '82px' : '24px';
+  const fontSz = isPortrait ? '25px' : '24px';
+  if (st === 'tiktok') {
+    return `
+.tt-sub-dock{position:absolute;left:24px;right:24px;bottom:${isPortrait ? '130px' : '34px'};z-index:9999;display:flex;justify-content:center;pointer-events:none}
+.tt-sub-pill{padding:6px 14px;max-width:94%;text-align:center;font-family:'Segoe UI',system-ui,sans-serif;font-size:${isPortrait ? '30px' : '28px'};font-weight:900;line-height:1.28;color:#FFFFFF;text-shadow:0 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 8px 18px rgba(0,0,0,.75)}
+.tt-sub-w{display:inline-block;margin:0 4px}
+.tt-sub-w.spoken{color:#F8FAFC}
+.tt-sub-w.active{color:#FACC15;transform:scale(1.1)}
+`;
+  }
+  if (st === 'box') {
+    return `
+.tt-sub-dock{position:absolute;left:${isPortrait ? '24px' : '64px'};right:${isPortrait ? '24px' : '64px'};bottom:${bottom};z-index:9999;display:flex;justify-content:center;pointer-events:none}
+.tt-sub-pill{background:rgba(9,12,18,0.86);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:10px 20px;max-width:92%;text-align:center;font-family:'Segoe UI',system-ui,sans-serif;font-size:${fontSz};font-weight:700;line-height:1.38;color:#E2E8F0;box-shadow:0 10px 28px rgba(0,0,0,0.45)}
+.tt-sub-w{display:inline-block;margin:0 3px}
+.tt-sub-w.spoken{color:#FFFFFF}
+.tt-sub-w.active{color:#FBBF24;transform:scale(1.06)}
+`;
+  }
+  // Default: cinema minimal (no bulky box, soft bottom gradient scrim)
+  return `
+.tt-sub-scrim{position:absolute;left:0;right:0;bottom:0;height:${isPortrait ? '220px' : '150px'};background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(8,10,15,.84) 100%);pointer-events:none;z-index:9990}
+.tt-sub-dock{position:absolute;left:${isPortrait ? '26px' : '84px'};right:${isPortrait ? '26px' : '84px'};bottom:${bottom};z-index:9999;display:flex;justify-content:center;pointer-events:none}
+.tt-sub-pill{padding:4px 12px;max-width:92%;text-align:center;font-family:'Segoe UI',system-ui,sans-serif;font-size:${fontSz};font-weight:700;line-height:1.42;color:rgba(241,245,249,.82);text-shadow:0 2px 10px rgba(0,0,0,.9),0 1px 3px rgba(0,0,0,.95);letter-spacing:.15px}
+.tt-sub-w{display:inline-block;margin:0 3px}
+.tt-sub-w.spoken{color:#FFFFFF}
+.tt-sub-w.active{color:#FBBF24}
+`;
+}
+
+function buildTimelineRuntime(cues = [], showSubtitles = true, isPortrait = false, subtitleStyle = 'cinema') {
+  const enabled = showSubtitles && String(subtitleStyle || 'cinema').toLowerCase() !== 'none';
+  const cuesJson = JSON.stringify(cues || []);
+  const subCss = buildSubtitleCss(subtitleStyle, isPortrait);
+  const scrimHtml = String(subtitleStyle || 'cinema').toLowerCase() === 'cinema' && enabled
+    ? '<div class="tt-sub-scrim"></div>'
+    : '';
+  return `<style id="tt-runtime-css">${subCss}</style>
+${scrimHtml}
+<div class="tt-sub-dock" id="tt-sub-dock" style="display:none"><div class="tt-sub-pill" id="tt-sub-pill"></div></div>
+<script>${MOTION_CORE_JS}</script>
+<script>
+(function(){
+  if (window.__ttMotion) window.__ttMotion.prepare(document);
+  const CUES = ${cuesJson};
+  window.__TT_CUES__ = CUES;
+  const SHOW_SUBS = ${enabled ? 'true' : 'false'};
+  const root = document.documentElement;
+  function renderSub(t, cueOverride) {
+    const dock = document.getElementById('tt-sub-dock');
+    const pill = document.getElementById('tt-sub-pill');
+    if (!dock || !pill || !SHOW_SUBS) { if (dock) dock.style.display = 'none'; return; }
+    const cue = cueOverride || CUES.find(c => t >= c.start && t <= c.end);
+    if (!cue) { dock.style.display = 'none'; return; }
+    dock.style.display = 'flex';
+    if (Array.isArray(cue.words) && cue.words.length) {
+      pill.innerHTML = cue.words.map(w => {
+        const cls = t >= w.start && t <= w.end ? 'tt-sub-w active' : (t > w.end ? 'tt-sub-w spoken' : 'tt-sub-w');
+        const txt = String(w.text || '').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        return '<span class="' + cls + '">' + txt + '</span>';
+      }).join(' ');
+    } else {
+      pill.textContent = cue.text || '';
+    }
+  }
+  window.__seekTo = function(t, dur, cueOverride) {
+    const d = Math.max(0.1, Number(dur || 5));
+    const p = Math.max(0, Math.min(1, Number(t || 0) / d));
+    root.style.setProperty('--t', Number(t || 0).toFixed(3));
+    root.style.setProperty('--dur', d.toFixed(3));
+    root.style.setProperty('--p', p.toFixed(4));
+    try {
+      for (const anim of document.getAnimations()) {
+        anim.pause();
+        anim.currentTime = Number(t || 0) * 1000;
+      }
+    } catch {}
+    if (window.__ttMotion) window.__ttMotion.apply(document, Number(t || 0), d, CUES);
+    renderSub(Number(t || 0), cueOverride);
+  };
+  window.__restartPreview = function() {
+    window.__ttPreviewStart = performance.now();
+  };
+  if (!window.__RENDER_MODE__) {
+    window.__ttPreviewStart = performance.now();
+    const loopDur = CUES.length ? Math.max(4, CUES[CUES.length - 1].end + 0.5) : 5.0;
+    function tick(now) {
+      if (window.__RENDER_MODE__) return;
+      const elapsed = ((now - (window.__ttPreviewStart || now)) / 1000) % loopDur;
+      window.__seekTo(elapsed, loopDur);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+})();
+</script>`;
+}
+
+function buildAutoFlowchartSvg(pts, portrait = false) {
+  const items = (pts.length ? pts : ['Bước 1', 'Bước 2', 'Bước 3']).slice(0, 4);
+  if (portrait) {
+    const nodes = items.map((p, i) => {
+      const y = 45 + i * 110;
+      const arrow = i < items.length - 1
+        ? `<line x1="80" y1="${y + 44}" x2="80" y2="${y + 72}" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" data-draw="1"/>`
+        : '';
+      return `${arrow}<g data-step="${i}">
+        <rect x="36" y="${y}" width="540" height="72" rx="14" fill="rgba(15,23,42,.9)" stroke="#F97316" stroke-width="2" data-draw="1"/>
+        <circle cx="80" cy="${y + 36}" r="18" fill="#F97316" data-no-draw="1"/>
+        <text x="80" y="${y + 42}" text-anchor="middle" fill="#fff" font-size="16" font-weight="800" font-family="Segoe UI,sans-serif">${i + 1}</text>
+        <text x="116" y="${y + 42}" fill="#F8FAFC" font-size="19" font-weight="700" font-family="Segoe UI,sans-serif">${p.slice(0, 38)}</text>
+      </g>`;
+    }).join('');
+    return `<svg data-svg-stage="1" viewBox="0 0 620 490" style="width:100%;height:100%">${nodes}</svg>`;
+  }
+
+  const coords = items.length <= 2
+    ? [[180, 190], [640, 190]]
+    : items.length === 3
+      ? [[140, 180], [450, 180], [760, 180]]
+      : [[140, 110], [450, 110], [760, 110], [450, 295]];
+
+  const lines = [];
+  for (let i = 0; i < items.length - 1; i += 1) {
+    const [x1, y1] = coords[i];
+    const [x2, y2] = coords[i + 1];
+    const mx = (x1 + x2) / 2;
+    const d = y1 === y2 ? `M ${x1 + 95} ${y1} L ${x2 - 95} ${y2}` : `M ${x1} ${y1 + 52} C ${x1} ${y1 + 120}, ${x2} ${y2 - 120}, ${x2} ${y2 - 52}`;
+    lines.push(`<path d="${d}" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round" data-draw="1"/>`);
+    if (y1 === y2) {
+      lines.push(`<path d="M ${mx + 8} ${y1 - 7} L ${mx + 20} ${y1} L ${mx + 8} ${y1 + 7}" fill="none" stroke="#F97316" stroke-width="3" stroke-linecap="round" data-draw="1"/>`);
+    }
+  }
+
+  const nodes = items.map((p, i) => {
+    const [cx, cy] = coords[i];
+    const words = p.split(/\s+/);
+    const l1 = words.slice(0, Math.ceil(words.length / 2)).join(' ').slice(0, 22);
+    const l2 = words.slice(Math.ceil(words.length / 2)).join(' ').slice(0, 22);
+    return `<g data-step="${i}">
+      <rect x="${cx - 110}" y="${cy - 52}" width="220" height="104" rx="16" fill="rgba(15,23,42,.92)" stroke="${i === 0 ? '#F97316' : '#38BDF8'}" stroke-width="2.2" data-draw="1"/>
+      <circle cx="${cx - 76}" cy="${cy - 22}" r="15" fill="#F97316" data-no-draw="1"/>
+      <text x="${cx - 76}" y="${cy - 17}" text-anchor="middle" fill="#fff" font-size="13" font-weight="800" font-family="Segoe UI,sans-serif">0${i + 1}</text>
+      <text x="${cx}" y="${l2 ? cy + 8 : cy + 16}" text-anchor="middle" fill="#F8FAFC" font-size="16" font-weight="700" font-family="Segoe UI,sans-serif">${l1}</text>
+      ${l2 ? `<text x="${cx}" y="${cy + 30}" text-anchor="middle" fill="#CBD5E1" font-size="15" font-weight="600" font-family="Segoe UI,sans-serif">${l2}</text>` : ''}
+    </g>`;
+  }).join('');
+
+  return `<svg data-svg-stage="1" viewBox="0 0 900 400" style="width:100%;height:100%">${lines.join('')}${nodes}</svg>`;
+}
+
+function buildDefaultSymbolicSvg(num) {
+  return `<svg data-svg-stage="1" viewBox="0 0 520 380" style="width:100%;height:100%">
+    <circle cx="260" cy="190" r="136" fill="none" stroke="rgba(249,115,22,.35)" stroke-width="2" data-draw="1"/>
+    <circle cx="260" cy="190" r="96" fill="none" stroke="#14B8A6" stroke-width="2.5" data-draw="1"/>
+    <path d="M 110 190 Q 185 95, 260 190 T 410 190" fill="none" stroke="#F97316" stroke-width="3.5" stroke-linecap="round" data-draw="1"/>
+    <circle cx="260" cy="190" r="38" fill="rgba(249,115,22,.16)" stroke="#F97316" stroke-width="2.5" data-draw="1"/>
+    <text x="260" y="201" text-anchor="middle" fill="#F8FAFC" font-size="30" font-weight="800" font-family="${SERIF_STACK}">${String(num).padStart(2, '0')}</text>
+  </svg>`;
+}
+
+function sanitizeSvg(rawSvg) {
+  const s = String(rawSvg || '').trim();
+  if (!s.toLowerCase().includes('<svg')) return '';
+  return s.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+}
+
+export function buildTemplateSlideHtml(scene, total, templateId = 'documentary-stage', aspectRatio = '16:9', projectTitle = '', opts = {}) {
+  const { cues = [], showSubtitles = true, subtitleStyle = 'cinema', visualTheme = 'none' } = opts;
+  const spec = ASPECT_RATIOS[aspectRatio] || ASPECT_RATIOS['16:9'];
+  const portrait = spec.isPortrait;
+  const num = Number(scene.number || 1);
+  const title = esc(scene.title || `Phân cảnh ${num}`);
+  const proj = esc((projectTitle || 'VIDEO ESSAY').slice(0, 44));
+  const rawPts = (scene.points || []).map((p) => String(p || '').trim()).filter(Boolean);
+  const pts = (rawPts.length ? rawPts : [scene.title || 'Nội dung trọng tâm']).slice(0, 4).map(esc);
+
+  const rawTid = String(scene.template || templateId || 'documentary-stage').toLowerCase();
+  const tid = TEMPLATE_ALIASES[rawTid] || rawTid;
+
+  const pad = aspectRatio === '9:16'
+    ? '52px 38px 205px 38px'
+    : (portrait ? '44px 44px 160px 44px' : '42px 70px 125px 70px');
+  const padX = aspectRatio === '9:16' ? '38px' : (portrait ? '44px' : '70px');
+  const h1Sz = aspectRatio === '9:16' ? '42px' : (portrait ? '38px' : '44px');
+  const ptSz = aspectRatio === '9:16' ? '22px' : (portrait ? '20px' : '21px');
+  const cols = portrait || pts.length <= 1 ? '1fr' : '1fr 1fr';
+
+  const baseMotionCss = `
+.tt-progress{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.08);z-index:50}
+#tt-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#F97316,#14B8A6)}
+.tt-cam{position:absolute;inset:0;padding:inherit;display:flex;flex-direction:inherit;justify-content:inherit;align-items:inherit;gap:inherit;text-align:inherit;transform-origin:50% 45%;will-change:transform;z-index:1}
+.tt-glow{position:absolute;left:-20%;top:-25%;width:72%;height:92%;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.11) 0%,rgba(20,184,166,.05) 38%,rgba(0,0,0,0) 68%);pointer-events:none;z-index:0}
+.tt-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 56%,rgba(0,0,0,.52) 100%);pointer-events:none;z-index:2}
+.tt-watermark{position:absolute;right:5%;top:6%;font-family:${SERIF_STACK};font-size:${portrait ? '150px' : '210px'};font-weight:900;line-height:1;color:rgba(255,255,255,.035);pointer-events:none;z-index:0}
+svg [data-step]{transform-box:fill-box;transform-origin:center}
+.tt-bg-photo{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:.28}
+.tt-kb-img{width:100%;height:100%;object-fit:cover;transform-origin:50% 45%;will-change:transform;filter:contrast(1.08) saturate(0.92)}
+.img-stage{width:100%;height:100%;border-radius:16px;overflow:hidden;border:1px solid rgba(245,158,11,.35);box-shadow:0 16px 40px rgba(0,0,0,.48);background:#0b0d12}
+.tt-motes{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.tt-mote{position:absolute;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fde68a 0%,rgba(245,158,11,0) 72%);filter:blur(.4px)}
+body{position:relative}
+`;
+
+  const runtimeHtml = buildTimelineRuntime(cues, showSubtitles, portrait, subtitleStyle);
+  const customSvg = sanitizeSvg(scene.svgVisual);
+  const sceneImgUrl = scene.imageDataUrl || imageToDataUrl(scene.imagePath);
+  const bgPhotoHtml = sceneImgUrl ? `<div class="tt-bg-photo"><img class="tt-kb-img" src="${sceneImgUrl}" /></div>` : '';
+  const motesHtml = `<div class="tt-motes">${[[14,72],[29,34],[48,80],[66,26],[82,64],[91,42]].map(([lx,ty],mi) => `<div class="tt-mote" data-mote="${mi}" style="left:${lx}%;top:${ty}%;width:${3 + (mi % 3)}px;height:${3 + (mi % 3)}px"></div>`).join('')}</div>`;
+  let bodyHtml = '';
+
+  if (customSvg && tid !== 'documentary-stage') {
+    // Cinema 60/40 Split-Stage when AI provided custom animated SVG illustration
+    const isPaper = tid === 'illustrated-paper';
+    const callouts = pts.slice(0, 3).map((p, i) => `<div class="card" data-step="${i}"><span class="idx">0${i + 1}</span><span class="pt">${p}</span></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;${isPaper ? 'background-color:#F4EFE4;background-image:radial-gradient(#D6CBB5 1px,transparent 1px);background-size:22px 22px;color:#1C1917;' : 'background:radial-gradient(circle at 22% 24%,#1D1712 0%,#0A0C10 72%);color:#F8FAFC;'}padding:${pad};display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.tag{font-size:12.5px;font-weight:800;color:${isPaper ? '#B91C1C' : '#F97316'};letter-spacing:1.4px;text-transform:uppercase}
+.num{font-size:13px;font-weight:700;color:${isPaper ? '#57534E' : '#CBD5E1'};border:1px solid ${isPaper ? 'rgba(28,25,23,.2)' : 'rgba(255,255,255,.16)'};padding:3px 12px;border-radius:999px}
+h1{font-family:${SERIF_STACK};font-size:${portrait ? '34px' : '38px'};font-weight:700;line-height:1.18;margin-bottom:18px;color:${isPaper ? '#1C1917' : '#F8FAFC'}}
+.stage{display:grid;grid-template-columns:${portrait ? '1fr' : '1.35fr 1fr'};gap:24px;flex:1;min-height:0;align-items:center}
+.svg-box{height:100%;max-height:${portrait ? '340px' : '430px'};background:${isPaper ? '#131822' : 'rgba(15,19,26,.72)'};border:1px solid ${isPaper ? '#292524' : 'rgba(255,255,255,.09)'};border-radius:18px;padding:18px;display:flex;align-items:center;justify-content:center}
+.svg-box svg{width:100%;height:100%}
+.notes{display:flex;flex-direction:column;gap:14px}
+.card{background:${isPaper ? '#FAF6EE' : 'rgba(20,24,33,.86)'};border-left:4px solid ${isPaper ? '#B91C1C' : '#F97316'};border-radius:0 12px 12px 0;padding:15px 18px;display:flex;gap:12px;align-items:flex-start}
+.idx{font-size:12px;font-weight:900;color:${isPaper ? '#B91C1C' : '#14B8A6'};margin-top:3px}
+.pt{font-size:${portrait ? '18px' : '19px'};font-weight:600;line-height:1.38;color:${isPaper ? '#292524' : '#F1F5F9'}}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="tt-watermark">${String(num).padStart(2, '0')}</div>
+<div class="top"><span class="tag">${proj}</span><span class="num">${String(num).padStart(2, '0')} / ${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="stage">
+  <div class="svg-box" data-svg-stage="1">${customSvg}</div>
+  <div class="notes">${callouts}</div>
+</div>`;
+  } else if (tid === 'chapter-hook') {
+    const hookSub = pts[0] || '';
+    const hasMulti = pts.length > 1;
+    const hookListHtml = hasMulti
+      ? `<div class="hook-beats">${pts.slice(0, 3).map((p, i) => `<div class="hook-pt" data-step="${i}"><span class="hk-n">0${i + 1}</span><span class="hk-t">${p}</span></div>`).join('')}</div>`
+      : (hookSub && hookSub !== title ? `<div class="sub-hook" data-step="0">${hookSub}</div>` : '');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:${SERIF_STACK};background:radial-gradient(circle at 50% 35%,#231810 0%,#080A0E 74%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:20px}
+.ch-pill{align-self:flex-start;font-family:'Segoe UI',sans-serif;font-size:12.5px;font-weight:800;letter-spacing:1.8px;color:#FBBF24;text-transform:uppercase;border-bottom:2px solid #F97316;padding-bottom:5px}
+h1{font-size:${portrait ? '42px' : '52px'};font-weight:700;line-height:1.14;max-width:1020px;color:#FFFBEB;text-shadow:0 10px 30px rgba(0,0,0,.5)}
+.horizon{width:100%;height:2px}
+.sub-hook{font-family:'Segoe UI',sans-serif;font-size:${portrait ? '22px' : '25px'};font-weight:500;color:#CBD5E1;max-width:860px;line-height:1.45}
+.hook-beats{display:flex;flex-direction:column;gap:12px;max-width:880px;margin-top:4px}
+.hook-pt{font-family:'Segoe UI',sans-serif;background:rgba(15,19,26,.74);border:1px solid rgba(255,255,255,.09);border-left:4px solid #F97316;border-radius:0 12px 12px 0;padding:13px 18px;display:flex;align-items:center;gap:14px}
+.hk-n{font-size:12px;font-weight:900;color:#FBBF24;letter-spacing:1px;flex-shrink:0}
+.hk-t{font-size:${ptSz};font-weight:600;color:#F1F5F9;line-height:1.35}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="tt-watermark">${String(num).padStart(2, '0')}</div>
+<div class="ch-pill">CHƯƠNG ${String(num).padStart(2, '0')} · ${proj}</div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<svg class="horizon" viewBox="0 0 800 4" preserveAspectRatio="none"><line x1="0" y1="2" x2="800" y2="2" stroke="#F97316" stroke-width="3" data-draw="1"/></svg>
+${hookListHtml}`;
+  } else if (tid === 'svg-flowchart') {
+    const flowSvg = buildAutoFlowchartSvg(pts, portrait);
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:radial-gradient(circle at 75% 20%,#0D1F30 0%,#070B12 72%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.tag{font-size:12.5px;font-weight:800;color:#38BDF8;letter-spacing:1.3px;text-transform:uppercase}
+.num{font-size:13px;font-weight:700;color:#94A3B8}
+h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.16;margin-bottom:16px}
+.flow-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="tt-watermark">${String(num).padStart(2, '0')}</div>
+<div class="top"><span class="tag">SƠ ĐỒ QUY TRÌNH · ${proj}</span><span class="num">${String(num).padStart(2, '0')} / ${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="flow-wrap">${flowSvg}</div>`;
+  } else if (tid === 'kinetic-shorts') {
+    const words = (scene.title || 'Điểm nhấn quan trọng').split(/\s+/).filter(Boolean).slice(0, 8);
+    const wordHtml = words.map((w, i) => `<span class="kw" data-step="${Math.min(2, Math.floor(i / 3))}" style="color:${i % 3 === 1 ? '#FACC15' : (i % 3 === 2 ? '#FB7185' : '#F8FAFC')}">${esc(w)}</span>`).join(' ');
+    const subChips = pts.slice(0, 3).map((p, i) => `<div class="chip" data-step="${i + 1}">${p}</div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;background:radial-gradient(circle at 20% 20%,#172554 0%,#090D16 70%);color:#F8FAFC;font-family:'Segoe UI',sans-serif;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:24px}
+.k-tag{align-self:flex-start;background:#FACC15;color:#090D16;font-weight:900;font-size:12.5px;letter-spacing:1.4px;padding:5px 14px;border-radius:999px;text-transform:uppercase}
+.k-wrap{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:baseline}
+.kw{font-size:${portrait ? '50px' : '58px'};font-weight:900;line-height:1.08;letter-spacing:-0.8px;text-shadow:0 8px 24px rgba(0,0,0,.45)}
+.chips{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.chip{background:rgba(255,255,255,.07);border-left:5px solid #FB7185;padding:13px 18px;border-radius:10px;font-size:${ptSz};font-weight:700;color:#E2E8F0}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="k-tag">${proj} · ${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</div>
+<div class="k-wrap">${wordHtml}</div>
+<div class="chips">${subChips}</div>`;
+  } else if (tid === 'data-story') {
+    const bars = pts.map((p, i) => {
+      const m = rawPts[i]?.match(/(\d+(?:[.,]\d+)?)\s*(%|tr|tỷ|k|x|điểm)?/i);
+      const numVal = m ? Math.min(100, Math.max(15, Number(m[1].replace(',', '.')))) : (85 - i * 16);
+      const labelNum = m ? m[0] : `${numVal}%`;
+      return `<div class="bar-row" data-step="${i}">
+        <div class="bar-head"><span>${p}</span><strong data-count-to="${Math.round(numVal)}" data-suffix="${m?.[2] || '%'}">${esc(labelNum)}</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${numVal}%"></div></div>
+      </div>`;
+    }).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;background:linear-gradient(145deg,#071318 0%,#0B1F2A 100%);color:#F0F9FF;font-family:'Segoe UI',sans-serif;padding:${pad};display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.tag{color:#38BDF8;font-size:13px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
+.num{background:rgba(16,185,129,.16);color:#34D399;border:1px solid rgba(16,185,129,.4);padding:4px 12px;border-radius:999px;font-size:13px;font-weight:800}
+h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.18;margin-bottom:24px}
+.bars{display:flex;flex-direction:column;gap:16px;flex:1;justify-content:center}
+.bar-row{background:rgba(15,23,42,.78);border:1px solid #1E3A5F;border-radius:14px;padding:15px 20px}
+.bar-head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:${ptSz};font-weight:700;margin-bottom:10px}
+.bar-head strong{color:#38BDF8;font-size:26px}
+.bar-track{height:12px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0EA5E9,#10B981)}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="tt-watermark">${String(num).padStart(2, '0')}</div>
+<div class="top"><span class="tag">DỮ LIỆU TRỰC QUAN · ${proj}</span><span class="num">${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="bars">${bars}</div>`;
+  } else if (tid === 'illustrated-paper') {
+    const cards = pts.map((p, i) => `<div class="item" data-step="${i}"><span class="stamp">${String(i + 1).padStart(2, '0')}</span><div class="txt">${p}</div></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:${SERIF_STACK};background-color:#F4EFE4;background-image:radial-gradient(#D6CBB5 1px,transparent 1px);background-size:22px 22px;color:#1C1917;padding:${pad};display:flex;flex-direction:column}
+.tt-watermark{color:rgba(28,25,23,.05)}
+.tt-glow{background:radial-gradient(circle,rgba(185,28,28,.07) 0%,rgba(0,0,0,0) 65%)}
+.tt-vignette{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 65%,rgba(120,100,70,.22) 100%)}
+.frame{position:absolute;inset:18px;border:2px dashed #A89984;border-radius:14px;pointer-events:none}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font-family:'Segoe UI',sans-serif}
+.seal{background:#B91C1C;color:#FFF7ED;padding:5px 14px;border-radius:4px;font-weight:800;font-size:12.5px;letter-spacing:1.2px;text-transform:uppercase;box-shadow:3px 3px 0 #1C1917}
+.pg{font-weight:800;font-size:13.5px;color:#57534E;border-bottom:2px solid #B91C1C;padding-bottom:2px}
+h1{font-size:${h1Sz};line-height:1.18;font-weight:700;color:#1C1917;margin-bottom:22px;border-left:6px solid #B91C1C;padding-left:18px}
+.grid{display:grid;grid-template-columns:${cols};gap:16px;flex:1;align-content:center}
+.item{background:#FAF6EE;border:2px solid #292524;border-radius:10px;padding:18px 22px;display:flex;align-items:flex-start;gap:14px;box-shadow:4px 4px 0 #292524}
+.stamp{min-width:36px;height:36px;border-radius:50%;border:2px solid #B91C1C;color:#B91C1C;font-family:'Segoe UI',sans-serif;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.txt{font-family:'Segoe UI',sans-serif;font-size:${ptSz};font-weight:600;color:#292524;line-height:1.38}
+</style>
+<div class="frame"></div>
+<div class="tt-watermark">${String(num).padStart(2, '0')}</div>
+<div class="top"><span class="seal">TÀI LIỆU · ${proj}</span><span class="pg">TRANG ${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="grid">${cards}</div>`;
+  } else if (tid === 'tech-blueprint') {
+    const cards = pts.map((p, i) => `<div class="node" data-step="${i}"><div class="nid">NODE_${String(i + 1).padStart(2, '0')}</div><div class="ntxt">${p}</div></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background-color:#06111C;background-image:linear-gradient(rgba(14,165,233,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(14,165,233,.09) 1px,transparent 1px);background-size:36px 36px;color:#F0F9FF;padding:${pad};display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-family:Consolas,monospace}
+.tag{color:#0EA5E9;font-size:13.5px;font-weight:700;letter-spacing:1.4px;background:rgba(14,165,233,.12);border:1px solid rgba(14,165,233,.4);padding:5px 12px;border-radius:4px}
+.num{color:#10B981;font-size:13.5px;font-weight:700}
+h1{font-size:${h1Sz};font-weight:800;line-height:1.16;margin-bottom:16px;color:#F8FAFC}
+.wave{height:24px;margin-bottom:14px;opacity:.9}
+.grid{display:grid;grid-template-columns:${cols};gap:16px;flex:1;align-content:center}
+.node{background:rgba(10,25,41,.92);border:1px solid #1E3A5F;border-left:5px solid #0EA5E9;border-radius:6px;padding:18px 22px;display:flex;flex-direction:column;gap:6px}
+.nid{font-family:Consolas,monospace;font-size:12px;font-weight:700;color:#10B981;letter-spacing:1px}
+.ntxt{font-size:${ptSz};font-weight:600;line-height:1.36;color:#E0F2FE}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="top"><span class="tag">// SYSTEM · ${proj}</span><span class="num">[${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}]</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<svg class="wave" viewBox="0 0 800 24" preserveAspectRatio="none"><path d="M0 12 Q 40 0, 80 12 T 160 12 T 240 12 T 320 12 T 400 12 T 480 12 T 560 12 T 640 12 T 720 12 T 800 12" fill="none" stroke="#0EA5E9" stroke-width="2.4" data-draw="1"/><line x1="0" y1="12" x2="800" y2="12" stroke="rgba(16,185,129,.35)" stroke-dasharray="6 6" data-draw="1"/></svg>
+<div class="grid">${cards}</div>`;
+  } else if (tid === 'podcast-wave') {
+    const bars = Array.from({ length: 40 }, (_, i) => {
+      const h = 18 + ((i * 19) % 36);
+      return `<div class="wbar" data-wave-bar="1" data-base="${h}" style="height:${h}px;background:${i % 3 === 0 ? '#F59E0B' : '#D97706'}"></div>`;
+    }).join('');
+    const listHtml = pts.map((p, i) => `<div class="q-item" data-step="${i}">${p}</div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:radial-gradient(circle at 50% 25%,#291D14 0%,#100D0B 75%);color:#FAFAF9;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:20px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.tag{color:#F59E0B;font-size:13px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
+.num{color:#A8A29E;font-size:13px;font-weight:700}
+h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.18}
+.eq{display:flex;align-items:center;gap:5px;height:56px;padding:6px 0}
+.wbar{width:8px;border-radius:4px;transform-origin:center;opacity:.88}
+.q-box{display:flex;flex-direction:column;gap:12px}
+.q-item{background:rgba(255,255,255,.04);border-left:4px solid #D97706;padding:14px 18px;border-radius:0 10px 10px 0;font-size:${ptSz};font-weight:600;color:#E7E5E4}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="top"><span class="tag">PODCAST STUDIO · ${proj}</span><span class="num">${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="eq">${bars}</div>
+<div class="q-box">${listHtml}</div>`;
+  } else if (tid === 'split-compare') {
+    const mid = Math.ceil(pts.length / 2);
+    const leftPts = pts.slice(0, mid);
+    const rightPts = pts.slice(mid).length ? pts.slice(mid) : [title];
+    const leftLbl = esc(scene.leftLabel || 'Góc nhìn A');
+    const rightLbl = esc(scene.rightLabel || 'Góc nhìn B');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:#0D1117;color:#F8FAFC;padding:${pad};display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.tag{font-size:13px;font-weight:800;color:#14B8A6;letter-spacing:1px;text-transform:uppercase}
+h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.16;margin-bottom:22px}
+.split{display:grid;grid-template-columns:${portrait ? '1fr' : '1fr 1fr'};gap:20px;flex:1}
+.col{background:#151B24;border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.col-a{border:1.5px solid rgba(20,184,166,.45)}
+.col-b{border:1.5px solid rgba(249,115,22,.45)}
+.col-h{font-size:13.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.col-a .col-h{color:#2DD4BF}.col-b .col-h{color:#FB923C}
+.pt{font-size:${ptSz};font-weight:600;line-height:1.38;color:#E2E8F0;padding:11px 14px;background:rgba(255,255,255,.04);border-radius:8px}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="top"><span class="tag">SO SÁNH · ${proj}</span><span>${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="split">
+  <div class="col col-a"><div class="col-h">${leftLbl}</div>${leftPts.map((p, i) => `<div class="pt" data-step="${i}">${p}</div>`).join('')}</div>
+  <div class="col col-b"><div class="col-h">${rightLbl}</div>${rightPts.map((p, i) => `<div class="pt" data-step="${i + leftPts.length}">${p}</div>`).join('')}</div>
+</div>`;
+  } else if (tid === 'timeline-chronicle') {
+    const items = pts.map((p, i) => `<div class="tl-item" data-step="${i}"><div class="tl-dot">${i + 1}</div><div class="tl-card">${p}</div></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:linear-gradient(150deg,#0F172A 0%,#0B1120 100%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.tag{font-size:13px;font-weight:800;color:#F59E0B;letter-spacing:1.2px;text-transform:uppercase}
+h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.16;margin-bottom:22px}
+.tl{position:relative;display:flex;flex-direction:column;gap:16px;padding-left:28px;flex:1;justify-content:center}
+.tl-svg{position:absolute;left:18px;top:10px;bottom:10px;width:4px;height:calc(100% - 20px)}
+.tl-item{display:flex;align-items:center;gap:18px;position:relative}
+.tl-dot{width:38px;height:38px;margin-left:-28px;border-radius:50%;background:#0F172A;border:3px solid #F59E0B;color:#FBBF24;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0;z-index:2}
+.tl-card{flex:1;background:rgba(30,41,59,.8);border:1px solid #334155;border-radius:12px;padding:15px 20px;font-size:${ptSz};font-weight:600;line-height:1.36}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="tt-watermark">${String(num).padStart(2, '0')}</div>
+<div class="top"><span class="tag">TIẾN TRÌNH · ${proj}</span><span>${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="tl">
+  <svg class="tl-svg" viewBox="0 0 4 400" preserveAspectRatio="none"><line x1="2" y1="0" x2="2" y2="400" stroke="#F59E0B" stroke-width="4" data-draw="1"/></svg>
+  ${items}
+</div>`;
+  } else if (tid === 'quote-cinema') {
+    const quoteText = pts[0] || title;
+    const extraChips = pts.slice(1, 3).map((p, i) => `<div class="q-chip" data-step="${i + 1}"><span class="qc-i">0${i + 2}</span><span>${p}</span></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:${SERIF_STACK};background:radial-gradient(circle at 50% 45%,#1F1610 0%,#0A0A0C 75%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:18px}
+.q-mark{font-size:88px;line-height:.6;color:#F97316;opacity:.85;font-family:${SERIF_STACK}}
+h1{font-size:${portrait ? '34px' : '44px'};font-weight:700;line-height:1.24;max-width:960px;color:#F8FAFC}
+.sub{font-family:'Segoe UI',sans-serif;font-size:${ptSz};color:#E2E8F0;max-width:820px;line-height:1.45;padding:10px 18px;border-radius:12px;background:rgba(15,19,26,.65);border:1px solid rgba(255,255,255,.08)}
+.q-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:920px;margin-top:2px}
+.q-chip{font-family:'Segoe UI',sans-serif;font-size:${portrait ? '18px' : '19px'};font-weight:600;color:#F1F5F9;background:rgba(20,24,33,.84);border:1px solid rgba(20,184,166,.35);border-left:4px solid #14B8A6;border-radius:0 10px 10px 0;padding:11px 16px;display:flex;align-items:center;gap:10px;text-align:left}
+.qc-i{font-size:12px;font-weight:900;color:#FBBF24}
+.rule{width:160px;height:4px}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="q-mark">“</div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<svg class="rule" viewBox="0 0 160 4"><line x1="0" y1="2" x2="160" y2="2" stroke="#F97316" stroke-width="4" data-draw="1"/></svg>
+${quoteText !== title ? `<div class="sub" data-step="0">${quoteText}</div>` : ''}
+${extraChips ? `<div class="q-chips">${extraChips}</div>` : ''}`;
+  } else if (tid === 'product-showcase') {
+    const imgUrl = sceneImgUrl;
+    const mediaHtml = imgUrl
+      ? `<img class="tt-kb-img" src="${imgUrl}" style="width:100%;height:100%;object-fit:contain;border-radius:12px" />`
+      : buildDefaultSymbolicSvg(num);
+    const callouts = pts.slice(0, 3).map((p, i) => `<div class="co" data-step="${i}"><span class="co-b">0${i + 1}</span><span>${p}</span></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:linear-gradient(145deg,#0B121E 0%,#111B2E 100%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.tag{font-size:13px;font-weight:800;color:#38BDF8;letter-spacing:1px;text-transform:uppercase}
+h1{font-family:${SERIF_STACK};font-size:${portrait ? '34px' : '40px'};font-weight:700;line-height:1.18;margin-bottom:18px}
+.stage{display:grid;grid-template-columns:${portrait ? '1fr' : '1.25fr 1fr'};gap:20px;flex:1;min-height:0}
+.media{background:rgba(15,23,42,.85);border:1.5px solid #1E3A5F;border-radius:16px;padding:14px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.co-list{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.co{background:rgba(30,41,59,.8);border:1px solid #334155;border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;font-size:${portrait ? '19px' : '20px'};font-weight:600;line-height:1.34}
+.co-b{background:#22C55E;color:#052E16;font-weight:900;font-size:12px;padding:4px 8px;border-radius:6px;flex-shrink:0}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="top"><span class="tag">MINH HỌA · ${proj}</span><span>${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="stage"><div class="media">${mediaHtml}</div><div class="co-list">${callouts}</div></div>`;
+  } else if (tid === 'movie-review-cinema') {
+    const cards = pts.slice(0, 3).map((p, i) => `<div class="rv-card" data-step="${i}"><span class="rv-badge">CẢNH ${String(i + 1).padStart(2, '0')}</span><span>${p}</span></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:radial-gradient(circle at 50% 30%,#2A090D 0%,#080506 75%);color:#F8FAFC;display:flex;flex-direction:column;justify-content:space-between}
+.bar{height:${portrait ? '64px' : '54px'};background:#030304;border-bottom:1px solid rgba(220,38,38,.45);display:flex;align-items:center;justify-content:space-between;padding:0 ${padX};flex-shrink:0}
+.bar.bot{border-bottom:none;border-top:1px solid rgba(245,158,11,.35);font-size:12px;color:#FCD34D;letter-spacing:1.4px;font-weight:800}
+.rec{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:900;color:#FCA5A5;letter-spacing:1.2px}
+.dot{width:9px;height:9px;border-radius:50%;background:#DC2626;box-shadow:0 0 10px #DC2626}
+.mid{padding:0 ${padX};display:flex;flex-direction:column;gap:16px;justify-content:center;flex:1}
+h1{font-family:${SERIF_STACK};font-size:${portrait ? '38px' : '50px'};font-weight:900;line-height:1.12;color:#FEF2F2;text-transform:uppercase;text-shadow:0 4px 24px rgba(220,38,38,.4)}
+.rv-list{display:flex;flex-direction:column;gap:10px}
+.rv-card{background:rgba(20,10,12,.88);border-left:4px solid #DC2626;padding:12px 16px;border-radius:0 10px 10px 0;display:flex;align-items:center;gap:12px;font-size:${ptSz};font-weight:700}
+.rv-badge{background:#F59E0B;color:#1C1917;font-size:10.5px;font-weight:900;padding:3px 7px;border-radius:4px;flex-shrink:0}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="bar"><span class="rec"><span class="dot"></span>REVIEW PHIM · ${proj}</span><span style="font-size:12px;font-weight:800;color:#F59E0B">SCENE ${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<div class="mid"><h1 class="tt-mask-reveal">${title}</h1><div class="rv-list">${cards}</div></div>
+<div class="bar bot"><span>CINEMA RECAP · 2.39:1</span><span>HIGHLIGHT</span></div>`;
+  } else if (tid === 'affiliate-promo') {
+    const cards = pts.slice(0, 3).map((p, i) => `<div class="af-item" data-step="${i}"><span class="af-ok">✓</span><span>${p}</span></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:linear-gradient(155deg,#0B0D10 0%,#141820 55%,#1F130B 100%);color:#FFF;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:18px}
+.pill{align-self:flex-start;background:linear-gradient(90deg,#F97316,#F59E0B);color:#0B0D10;font-size:13px;font-weight:900;padding:6px 14px;border-radius:999px;letter-spacing:.8px;text-transform:uppercase}
+h1{font-size:${portrait ? '38px' : '48px'};font-weight:900;line-height:1.12;color:#FFF}
+.af-grid{display:flex;flex-direction:column;gap:12px}
+.af-item{background:rgba(255,255,255,.06);border:1.5px solid rgba(249,115,22,.45);border-radius:14px;padding:15px 18px;display:flex;align-items:center;gap:12px;font-size:${ptSz};font-weight:700}
+.af-ok{width:28px;height:28px;border-radius:50%;background:#10B981;color:#052E16;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="pill">ĐIỂM NỔI BẬT #${String(num).padStart(2, '0')}</div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="af-grid">${cards}</div>`;
+  } else if (tid === 'spatial-flow') {
+    const cards = pts.slice(0, 3).map((p, i) => `<div class="sp-card" data-step="${i}"><span class="sp-n">0${i + 1}</span><span>${p}</span></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:radial-gradient(circle at 75% 20%,#0A2E38 0%,#050C12 72%);color:#ECFEFF;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:20px}
+.sp-grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(6,182,212,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(6,182,212,.11) 1px,transparent 1px);background-size:48px 48px;transform:perspective(500px) rotateX(24deg) scale(1.2);transform-origin:bottom center;pointer-events:none}
+.top{position:relative;z-index:2;font-size:12px;font-weight:800;color:#22D3EE;letter-spacing:1.8px;text-transform:uppercase}
+h1{position:relative;z-index:2;font-size:${h1Sz};font-weight:800;line-height:1.15;color:#F0FDFA}
+.sp-cards{position:relative;z-index:2;display:grid;grid-template-columns:${portrait ? '1fr' : 'repeat(3,1fr)'};gap:14px}
+.sp-card{background:rgba(10,25,36,.78);border:1px solid rgba(20,184,166,.45);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px;font-size:${portrait ? '19px' : '20px'};font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.sp-n{font-size:12px;font-weight:900;color:#14B8A6;letter-spacing:1px}
+</style>
+<div class="sp-grid-bg"></div>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="top">SPATIAL FLOW · ${proj} · ${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="sp-cards">${cards}</div>`;
+  } else if (tid === 'pixel-arcade') {
+    const cards = pts.slice(0, 3).map((p, i) => `<div class="px-row" data-step="${i}"><span class="px-k">[0${i + 1}]</span><span>${p}</span></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:Consolas,'Courier New',monospace;background:#08100C;color:#ECFDF5;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:18px}
+.px-hud{display:flex;justify-content:space-between;border:2px solid #22C55E;background:#0D1C14;padding:8px 14px;font-size:13px;font-weight:800;color:#4ADE80}
+h1{font-size:${portrait ? '32px' : '42px'};font-weight:900;line-height:1.18;color:#FDE047;text-shadow:3px 3px 0 #14532D}
+.px-list{display:flex;flex-direction:column;gap:10px}
+.px-row{border:2px solid #22C55E;background:#0D1912;padding:13px 16px;box-shadow:4px 4px 0 #166534;display:flex;align-items:center;gap:12px;font-size:${ptSz};font-weight:700}
+.px-k{color:#F59E0B;font-weight:900}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="px-hud"><span>STAGE ${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span><span>${proj}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="px-list">${cards}</div>`;
+  } else {
+    // documentary-stage (default cinema Video Essay split layout)
+    const callouts = pts.map((p, i) => `<div class="card" data-step="${i}"><div class="idx">${String(i + 1).padStart(2, '0')}</div><div class="pt">${p}</div></div>`).join('');
+    const useStageImg = Boolean(sceneImgUrl && !customSvg);
+    const leftVisual = useStageImg
+      ? `<div class="img-stage"><img class="tt-kb-img" src="${sceneImgUrl}" /></div>`
+      : (customSvg || buildDefaultSymbolicSvg(num));
+    const stageCols = portrait ? '1fr' : ((customSvg || useStageImg) ? '1.32fr 1fr' : '0.88fr 1.12fr');
+    const svgBoxCss = (customSvg || useStageImg)
+      ? `height:100%;max-height:${portrait ? '300px' : '430px'};background:rgba(15,19,26,.78);border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:${useStageImg ? '0' : '16px'};overflow:hidden;display:flex;align-items:center;justify-content:center`
+      : `height:100%;max-height:${portrait ? '240px' : '400px'};display:flex;align-items:center;justify-content:center`;
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:radial-gradient(circle at 80% 20%,#261C12 0%,#0B0D11 72%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.tag{font-size:13px;font-weight:800;color:#F97316;letter-spacing:1.3px;text-transform:uppercase}
+.num{font-size:13px;font-weight:700;color:#D6D3D1;border:1px solid #3F3528;padding:3px 12px;border-radius:999px}
+h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.18;margin-bottom:20px}
+.stage{display:grid;grid-template-columns:${stageCols};gap:24px;flex:1;min-height:0;align-items:center}
+.svg-box{${svgBoxCss}}
+.svg-box svg{width:100%;height:100%}
+.notes{display:flex;flex-direction:column;gap:14px}
+.card{background:rgba(24,26,32,.9);border-left:4px solid #F97316;border-radius:0 14px 14px 0;padding:16px 20px;display:flex;align-items:center;gap:14px}
+.idx{min-width:34px;height:34px;border-radius:8px;background:rgba(249,115,22,.16);color:#F97316;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pt{font-size:${ptSz};font-weight:600;line-height:1.36;color:#F1F5F9}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="tt-watermark">${String(num).padStart(2, '0')}</div>
+<div class="top"><span class="tag">${proj}</span><span class="num">${String(num).padStart(2, '0')} / ${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="stage">
+  <div class="svg-box"${customSvg ? ' data-svg-stage="1"' : ''}>${leftVisual}</div>
+  <div class="notes">${callouts}</div>
+</div>`;
+  }
+
+  let themeCss = '';
+  const vt = String(visualTheme || 'none').toLowerCase();
+  if (vt === 'vox_editorial') {
+    themeCss = `body{background:#F5F1E8!important;background-image:linear-gradient(rgba(24,24,27,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(24,24,27,.04) 1px,transparent 1px)!important;background-size:44px 44px!important;color:#18181B!important}h1,.pt,.sub-hook,.q-text{color:#18181B!important}.tag,.sp-n,.idx{color:#EA580C!important}.num,.px-hud{color:#52525B!important;border-color:rgba(24,24,27,.2)!important}.card,.rv-card,.af-item,.sp-card,.co,.tl-card,.node,.px-row,.media,.svg-box{background:rgba(255,255,255,.88)!important;color:#18181B!important;border-color:rgba(24,24,27,.14)!important;border-left-color:#0D9488!important;box-shadow:0 8px 24px rgba(24,24,27,.06)!important}.tt-watermark{color:rgba(24,24,27,.05)!important}.tt-glow{background:radial-gradient(circle,rgba(234,88,12,.09) 0%,rgba(13,148,136,.06) 45%,transparent 72%)!important}.tt-vignette{background:radial-gradient(ellipse at center,transparent 65%,rgba(24,24,27,.12) 100%)!important}`;
+  } else if (vt === 'cinema_history') {
+    themeCss = `body{background:radial-gradient(circle at 30% 22%,#24180F 0%,#0E0A07 78%)!important;color:#FEF3C7!important}h1,.pt,.sub-hook{color:#FFFBEB!important}.tag,.idx,.sp-n,.rv-badge{color:#F59E0B!important}.card,.rv-card,.af-item,.sp-card,.co,.tl-card,.node,.svg-box{background:rgba(24,17,11,.86)!important;border-color:rgba(217,119,6,.32)!important;border-left-color:#D97706!important}.tt-glow{background:radial-gradient(circle,rgba(217,119,6,.13) 0%,rgba(185,28,28,.06) 45%,transparent 72%)!important}`;
+  } else if (vt === 'obsidian_pro') {
+    themeCss = `body{background:radial-gradient(circle at 22% 20%,#121824 0%,#080A0F 76%)!important;color:#F8FAFC!important}h1,.pt,.sub-hook{color:#F8FAFC!important}.tag,.idx{color:#F97316!important}.card,.rv-card,.af-item,.sp-card,.co,.tl-card,.node,.svg-box{background:rgba(17,22,33,.86)!important;border-color:rgba(255,255,255,.10)!important;border-left-color:#14B8A6!important}.tt-glow{background:radial-gradient(circle,rgba(249,115,22,.11) 0%,rgba(20,184,166,.07) 45%,transparent 72%)!important}`;
+  }
+
+  const isLightBase = tid === 'illustrated-paper' || vt === 'vox_editorial';
+  const variant = ((Number(scene.layoutVariant || 0) % 4) + 4) % 4;
+  let variantCss = '';
+  if (!isLightBase) {
+    if (variant === 1) {
+      variantCss = `body{background:radial-gradient(circle at 20% 20%,#0A2E2E 0%,#060A0F 74%)!important}.tt-glow{background:radial-gradient(circle,rgba(20,184,166,.16) 0%,rgba(56,189,248,.07) 42%,rgba(0,0,0,0) 70%)!important}.stage{direction:rtl}.stage>*{direction:ltr}.card,.rv-card,.af-item,.sp-card,.co{border-left-color:#14B8A6!important;border-color:rgba(20,184,166,.4)!important}.tag,.idx,.sp-n{color:#2DD4BF!important}`;
+    } else if (variant === 2) {
+      variantCss = `body{background:radial-gradient(circle at 50% 15%,#291D0A 0%,#09090B 75%)!important}h1{text-align:center;color:#FEF3C7!important}.top{border-bottom:1px solid rgba(245,158,11,.25);padding-bottom:8px}.card,.rv-card,.af-item,.sp-card,.co{background:rgba(24,20,12,.82)!important;border:1px solid rgba(245,158,11,.42)!important;border-left:4px solid #F59E0B!important;border-radius:12px!important}.tag,.idx,.rv-badge{color:#FBBF24!important}`;
+    } else if (variant === 3) {
+      variantCss = `body{background:linear-gradient(135deg,#1A0B0B 0%,#090B10 68%,#131820 100%)!important}h1{letter-spacing:-0.4px;text-transform:none!important}.card,.rv-card,.af-item,.sp-card,.co{border:1.5px solid rgba(249,115,22,.55)!important;border-left:6px solid #EF4444!important;background:rgba(15,18,26,.92)!important;box-shadow:0 8px 24px rgba(0,0,0,.45)}.tag,.idx{color:#FB7185!important}.tt-watermark{color:rgba(249,115,22,.06)!important}`;
+    }
+  } else if (variant === 1) {
+    variantCss = `.stage{direction:rtl}.stage>*{direction:ltr}`;
+  } else if (variant === 2) {
+    variantCss = `h1{text-align:center}.top{border-bottom:1px solid rgba(28,25,23,.14);padding-bottom:8px}`;
+  }
+
+  const styleEndIdx = bodyHtml.indexOf('</style>');
+  const styleBlock = `${bodyHtml.slice(0, styleEndIdx)}${variantCss}${themeCss}</style>`;
+  const markup = bodyHtml.slice(styleEndIdx + '</style>'.length);
+  const bgPhotoAllowed = Boolean(sceneImgUrl) && (
+    ['chapter-hook', 'quote-cinema', 'timeline-chronicle', 'movie-review-cinema', 'illustrated-paper'].includes(tid)
+    || (customSvg && tid !== 'product-showcase')
+  );
+  return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"></head><body>${styleBlock}<div class="tt-glow"></div>${bgPhotoAllowed ? bgPhotoHtml : ''}${motesHtml}<div class="tt-cam">${markup}</div><div class="tt-vignette"></div>${runtimeHtml}</body></html>`;
+}
+
+export function wrapCustomHtmlForMotion(customHtml, aspectRatio = '16:9', opts = {}) {
+  const { cues = [], showSubtitles = true, subtitleStyle = 'cinema' } = opts;
+  const spec = ASPECT_RATIOS[aspectRatio] || ASPECT_RATIOS['16:9'];
+  const runtime = buildTimelineRuntime(cues, showSubtitles, spec.isPortrait, subtitleStyle);
+  const raw = String(customHtml || '').trim();
+  if (!/<html/i.test(raw)) {
+    return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"></head><body style="margin:0;width:100vw;height:100vh;overflow:hidden">${raw}${runtime}</body></html>`;
+  }
+  if (/<\/body>/i.test(raw)) {
+    return raw.replace(/<\/body>/i, `${runtime}</body>`);
+  }
+  return `${raw}${runtime}`;
+}

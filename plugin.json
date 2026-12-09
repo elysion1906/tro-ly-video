@@ -1,0 +1,15 @@
+{
+  "name": "tro-ly-dung-video",
+  "displayName": "Trợ Lý Dựng Video",
+  "version": "3.0.0",
+  "author": {
+    "name": "Toàn Nguyễn"
+  },
+  "description": "Studio dựng Video Essay điện ảnh v3.0 tích hợp trực tiếp AI trong plugin: chuyển PPTX/PPT/Word/PDF thành video 3 hồi với 12 mẫu chuyển động, sơ đồ SVG tự vẽ, 5 chế độ giọng đọc chuẩn phòng thu (-14 LUFS, gồm Giọng Diễn Xuất AI Gemini 2.5 tự ngắt nghỉ & nhấn nhá), điều chỉnh nhấn câu trên Timeline A1, chỉnh âm lượng nhạc nền 0–100% và xuất MP4 tùy chọn thư mục lưu.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Mở Trợ Lý Dựng Video và biến tài liệu PowerPoint/Word của tôi thành Video Essay dễ hiểu",
+    "Vẽ sơ đồ SVG chuyển động trực quan cho các phân cảnh hiện tại trong Studio",
+    "Dùng Giọng Diễn Xuất AI, 12 giọng AI miễn phí hoặc mẫu giọng của tôi đồng bộ toàn bài rồi xuất video MP4"
+  ]
+}

@@ -1,0 +1,22 @@
+node_modules/
+server/__pycache__/
+*.pyc
+.env
+.env.*
+*.log
+*.mp4
+!server/mode-demos/*.mp4
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Giữ nguyên cây thư mục input/ và output/ tiếng Việt nhưng không đẩy file dữ liệu chạy thực tế lên GitHub
+input/**/*
+!input/**/
+!input/**/.gitkeep
+!input/README.md
+
+output/**/*
+!output/**/
+!output/**/.gitkeep
+!output/README.md

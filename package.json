@@ -1,0 +1,33 @@
+{
+  "name": "tro-ly-dung-video",
+  "version": "3.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Portable zero-install Node.js MCP App plugin for turning PPTX/Word/scripts into animated MP4 videos.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/elysion1906/tro-ly-video.git"
+  },
+  "homepage": "https://github.com/elysion1906/tro-ly-video#readme",
+  "scripts": {
+    "build:ui": "node ui/build.mjs",
+    "install:plugin": "node install.mjs",
+    "start": "node server/index.mjs"
+  },
+  "dependencies": {
+    "7zip-bin": "^5.2.0",
+    "@modelcontextprotocol/ext-apps": "latest",
+    "cfb": "^1.2.2",
+    "ffmpeg-static": "latest",
+    "jszip": "latest",
+    "mammoth": "latest",
+    "pdf-parse": "1.1.1",
+    "puppeteer-core": "^23.11.1",
+    "qrcode": "latest",
+    "word-extractor": "^1.0.4",
+    "ws": "latest"
+  },
+  "devDependencies": {
+    "esbuild": "latest"
+  }
+}

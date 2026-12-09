@@ -1,0 +1,1021 @@
+import esbuild from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MOTION_CORE_JS } from '../server/templates.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PLUGIN_ROOT = path.resolve(__dirname, '..');
+const BUILD_ID = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+fs.writeFileSync(path.join(PLUGIN_ROOT, 'server', 'build-meta.json'), JSON.stringify({ buildId: BUILD_ID }, null, 2), 'utf8');
+
+const bundled = await esbuild.build({
+  entryPoints: [path.join(__dirname, 'src', 'app.js')],
+  bundle: true,
+  format: 'esm',
+  minify: true,
+  write: false,
+});
+
+const jsCode = bundled.outputFiles[0].text;
+
+const html = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trợ Lý Dựng Video</title>
+<style>
+  :root {
+    --bg: var(--color-background-primary, #0a0b0e);
+    --panel: var(--color-background-secondary, #101217);
+    --card: #14171e;
+    --surface: var(--color-background-tertiary, #1a1e27);
+    --ink: var(--color-text-primary, #f1f5f9);
+    --muted: var(--color-text-secondary, #8b95a7);
+    --border: var(--color-border-primary, #232834);
+    --border-strong: #343c4e;
+    --orange: #f97316;
+    --orange-soft: rgba(249, 115, 22, 0.12);
+    --teal: #14b8a6;
+    --teal-soft: rgba(20, 184, 166, 0.12);
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0b0d10; }
+  ::-webkit-scrollbar-thumb { background: #2a3242; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3b465c; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font-sans, 'Inter', 'Segoe UI', system-ui, sans-serif); font-size: 12.5px; line-height: 1.45; overflow: hidden; }
+  svg.ico { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .app-shell { display: flex; flex-direction: column; height: 100%; max-height: 100vh; width: 100%; overflow: hidden; }
+
+  .topbar { min-height: 40px; height: auto; padding: 4px 10px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-mark { width: 24px; height: 24px; border-radius: 6px; background: var(--orange); color: #fff; font-weight: 800; font-size: 10.5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .brand-text { min-width: 0; }
+  .hdr-title { font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+  .hdr-meta { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; flex-wrap: wrap; }
+  @media (max-width: 860px) {
+    #source-badge, .hdr-meta { display: none !important; }
+    .hdr-title { max-width: 120px; }
+  }
+  .mode-switch { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
+  .step-tab { border: none; background: transparent; color: var(--muted); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .step-tab.active { background: var(--surface); color: var(--ink); }
+  .step-tab[data-step="export"].active, .step-tab[data-step="export"]:hover { background: var(--orange); color: #fff; }
+  .step-num { font-size: 9.5px; font-weight: 800; opacity: 0.75; }
+
+  .alert-bar { margin: 6px 10px 0 10px; padding: 6px 10px; border-radius: 6px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.38); color: #fecaca; display: none; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; flex-shrink: 0; }
+  .viewport { flex: 1; min-height: 0; overflow: hidden; padding: 0; display: flex; flex-direction: column; }
+  .view-pane { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .view-pane.active { display: flex; }
+  .step-pane { display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+  .step-pane.active { display: flex; }
+  #step-export { overflow-y: auto; padding: 14px; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card-title { font-size: 12px; font-weight: 700; color: var(--ink); }
+  .hint { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .btn { height: 32px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-weight: 600; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  .btn:hover { border-color: var(--border-strong); background: #202531; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn-primary { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .btn-primary:hover { background: #ea580c; border-color: #ea580c; }
+  .btn-teal { background: rgba(20,184,166,0.14); border-color: rgba(20,184,166,0.4); color: #5eead4; }
+  .btn-danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+  .btn-sm { height: 27px; padding: 0 8px; font-size: 11px; border-radius: 6px; }
+  .btn-lg { height: 38px; padding: 0 16px; font-size: 13px; border-radius: 8px; }
+  .icon-btn { width: 30px; height: 30px; padding: 0; }
+
+  label { font-size: 11px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+  input[type="text"], input[type="password"], select, textarea { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; font-family: inherit; font-size: 12px; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--orange); }
+  textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+  .badge { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+  .badge-ok { background: var(--teal-soft); border-color: rgba(20,184,166,0.35); color: #5eead4; }
+  .badge-orange { background: var(--orange-soft); border-color: rgba(249,115,22,0.35); color: #fdba74; }
+
+  .ar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .ar-pill-group { display: inline-flex; align-items: center; gap: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 2px; }
+  .ar-btn { padding: 4px 8px; border-radius: 5px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; }
+  .ar-btn:hover { color: var(--ink); }
+  .ar-btn.active { border-color: rgba(249,115,22,0.5); background: var(--orange-soft); color: var(--ink); }
+  .ar-rect { border: 1.5px solid currentColor; border-radius: 2px; display: block; flex-shrink: 0; }
+  .ar-name { font-size: 11px; font-weight: 700; }
+  .ar-desc { font-size: 9.5px; color: var(--muted); }
+
+  .nle-workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .nle-upper { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .nle-player { flex: 1; min-width: 240px; display: flex; flex-direction: column; background: #050608; overflow: hidden; }
+  .nle-transport { min-height: 36px; height: auto; padding: 4px 8px; background: #0f1219; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
+  .nle-transport input[type="range"] { flex: 1; min-width: 48px; accent-color: var(--orange); cursor: pointer; }
+  .nle-v-splitter { width: 4px; background: var(--border); cursor: col-resize; flex-shrink: 0; transition: background .15s; }
+  .nle-v-splitter:hover, .nle-v-splitter.active { background: var(--orange); }
+  .nle-h-splitter { height: 5px; background: var(--border); cursor: row-resize; flex-shrink: 0; transition: background .15s; }
+  .nle-h-splitter:hover, .nle-h-splitter.active { background: var(--orange); }
+
+  .nle-inspector { width: 310px; min-width: 230px; max-width: 460px; background: var(--panel); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+  .insp-tabs { height: 34px; display: grid; grid-template-columns: repeat(3, 1fr); background: #0c0e14; border-bottom: 1px solid var(--border); padding: 3px; gap: 3px; flex-shrink: 0; }
+  .insp-tab { border: none; background: transparent; color: var(--muted); padding: 0 4px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+  .insp-tab:hover { color: var(--ink); }
+  .insp-tab.active { background: var(--surface); color: var(--ink); box-shadow: inset 0 -2px 0 var(--orange); }
+  .insp-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  .insp-pane { display: none; flex-direction: column; gap: 9px; padding: 10px 12px; }
+  .insp-pane.active { display: flex; }
+
+  .nle-timeline { height: 178px; min-height: 148px; max-height: 360px; background: #0b0d12; display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; }
+  .tl-toolbar { height: 30px; padding: 0 10px; background: #10131a; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+  .tl-zoom-wrap { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--muted); }
+  .tl-zoom-wrap input { width: 68px; accent-color: var(--orange); cursor: pointer; }
+  .tl-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .tl-headers { width: 54px; background: #10131a; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; user-select: none; }
+  .tl-h-cell { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 9.5px; font-weight: 800; color: var(--muted); border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .tl-h-ruler { height: 20px; font-family: Consolas, monospace; font-size: 9px; border-bottom: 1px solid var(--border); }
+  .tl-h-v1 { height: 56px; color: #fdba74; }
+  .tl-h-a1 { height: 34px; color: #5eead4; }
+  .tl-h-a2 { height: 28px; color: #fcd34d; border-bottom: none; }
+
+  .tl-lanes { flex: 1; overflow-x: auto; overflow-y: hidden; position: relative; background: #080a0e; }
+  .tl-lanes-inner { position: relative; min-width: 100%; height: 100%; display: flex; flex-direction: column; }
+  .tl-ruler { height: 20px; background: #0e1118; border-bottom: 1px solid var(--border); position: relative; cursor: ew-resize; flex-shrink: 0; }
+  .tl-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid #262d3d; font-family: Consolas, monospace; font-size: 9px; color: var(--muted); padding-left: 3px; line-height: 18px; pointer-events: none; user-select: none; }
+  .tl-playhead { position: absolute; top: 0; bottom: 0; left: 6px; width: 2px; background: var(--orange); z-index: 20; pointer-events: none; }
+  .tl-playhead::before { content: ''; position: absolute; top: 0; left: -4px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--orange); }
+  .tl-lane-v1 { height: 56px; display: flex; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; }
+  .tl-lane-a1 { height: 34px; padding: 4px 6px; display: flex; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; }
+  .tl-lane-a2 { height: 28px; padding: 3px 6px; display: flex; align-items: center; flex-shrink: 0; }
+  .tl-audio-strip { width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 9px; border-radius: 5px; font-size: 10.5px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); min-width: 0; }
+  .tl-audio-strip.voice { background: repeating-linear-gradient(90deg, rgba(20,184,166,0.16) 0 2px, rgba(20,184,166,0.06) 2px 5px); border-color: rgba(20,184,166,0.35); color: #5eead4; }
+  .tl-audio-strip.bgm { background: repeating-linear-gradient(90deg, rgba(245,158,11,0.15) 0 2px, rgba(245,158,11,0.05) 2px 6px); border-color: rgba(245,158,11,0.32); color: #fcd34d; }
+  .tl-audio-strip span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-clause-strip { display: flex; align-items: center; gap: 4px; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding: 1px 0; }
+  .tl-clause-chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 5px; border: 1px solid rgba(20,184,166,0.32); background: rgba(20,184,166,0.09); color: #cbd5e1; font-size: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all .12s; }
+  .tl-clause-chip:hover { border-color: #14b8a6; background: rgba(20,184,166,0.18); color: #fff; }
+  .tl-clause-chip.has-ov { border-color: rgba(249,115,22,0.72); background: rgba(249,115,22,0.16); color: #fed7aa; }
+  .tl-clause-chip.selected { border-color: #f97316; box-shadow: 0 0 0 1.5px rgba(249,115,22,0.55); background: rgba(249,115,22,0.24); color: #fff; }
+  .tl-clause-chip.playing { border-color: #fbbf24; background: rgba(251,191,36,0.22); color: #fef3c7; }
+  .tl-prosody-bar { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; justify-content: center; flex-wrap: nowrap; overflow: hidden; }
+  .tl-prosody-bar select { height: 22px; padding: 0 5px; font-size: 10px; width: auto; max-width: 122px; }
+  .tl-bgm-controls { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .tl-bgm-controls input[type="range"] { width: 62px; accent-color: #f59e0b; cursor: pointer; }
+
+  .drop-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(11,13,16,0.86); border: 2px dashed var(--orange); display: none; align-items: center; justify-content: center; padding: 24px; text-align: center; pointer-events: none; }
+  .drop-overlay.active { display: flex; }
+  .drop-overlay span { background: var(--card); border: 1px solid var(--orange); color: var(--ink); padding: 14px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+
+  .modal-backdrop { position: fixed; inset: 0; z-index: 9500; background: rgba(6,8,12,0.82); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 14px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-box { width: 100%; max-width: 560px; max-height: 90vh; background: var(--panel); border: 1px solid var(--border-strong); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+  .modal-head { padding: 11px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: #0c0e14; }
+  .modal-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
+  .modal-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: #0c0e14; }
+  .creator-mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .creator-mode-btn, .creator-genre-btn { border: 1px solid var(--border); background: var(--bg); color: var(--muted); border-radius: 7px; padding: 7px 8px; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }
+  .creator-mode-btn:hover, .creator-genre-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+  .creator-mode-btn.active { background: var(--orange-soft); border-color: var(--orange); color: var(--ink); }
+  .creator-genre-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .creator-genre-btn { padding: 5px 10px; border-radius: 999px; font-size: 10.5px; }
+  .creator-genre-btn.active { background: var(--teal-soft); border-color: var(--teal); color: #5eead4; }
+
+  @media (max-width: 620px) {
+    .nle-upper { flex-direction: column; }
+    .nle-v-splitter { display: none; }
+    .nle-inspector { width: 100% !important; max-width: none; height: 46%; border-top: 1px solid var(--border); }
+    .hdr-title { max-width: 110px; }
+  }
+
+  .tpl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; max-height: 290px; overflow-y: auto; padding-right: 2px; }
+  .tpl-card { border-radius: 8px; border: 1px solid var(--border); background: var(--bg); overflow: hidden; cursor: pointer; display: flex; flex-direction: column; text-align: left; }
+  .tpl-card.active { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange); }
+  .tpl-swatch { height: 42px; width: 100%; padding: 6px 9px; display: flex; flex-direction: column; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .tpl-meta { padding: 6px 9px; display: flex; flex-direction: column; gap: 2px; }
+  .tpl-title { font-size: 11.5px; font-weight: 700; color: var(--ink); }
+  .tpl-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .scene-strip { display: flex; gap: 3px; align-items: stretch; height: 48px; padding: 0 6px; }
+  .tl-block { min-width: 88px; height: 48px; padding: 4px 7px; border-radius: 5px; border: 1px solid var(--border); border-top: 3px solid var(--teal); background: #131722; color: var(--muted); cursor: grab; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; text-align: left; position: relative; transition: border-color .12s, opacity .12s; }
+  .tl-block:active { cursor: grabbing; }
+  .tl-block:hover { border-color: var(--border-strong); color: var(--ink); }
+  .tl-block.active { background: #1b1715; border-color: var(--orange); border-top-color: var(--orange); color: var(--ink); box-shadow: 0 0 0 1px rgba(249,115,22,0.3); }
+  .tl-block.dragging { opacity: 0.42; }
+  .tl-block.drag-over-left { box-shadow: -3px 0 0 var(--orange); }
+  .tl-block.drag-over-right { box-shadow: 3px 0 0 var(--orange); }
+  .tl-grip { color: var(--muted); font-size: 9px; letter-spacing: -1px; margin-right: 2px; opacity: 0.65; }
+  .tl-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 10px; font-weight: 800; font-family: Consolas, monospace; }
+  .tl-title { font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+  .tl-wav { height: 3px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .tl-wav.has-audio { background: linear-gradient(90deg, #14b8a6, #22c55e); }
+  .tl-svg-tag { font-size: 8.5px; font-weight: 800; padding: 0 3px; border-radius: 3px; background: rgba(249,115,22,0.2); color: #fdba74; }
+  .teleprompter { background: #07090d; border-top: 1px solid rgba(249,115,22,0.45); padding: 8px 10px; display: none; flex-direction: column; gap: 7px; max-height: 165px; overflow-y: auto; flex-shrink: 0; }
+  .teleprompter.open { display: flex; }
+  .tp-screen { max-height: 92px; overflow-y: auto; padding: 8px 10px; background: #0d1117; border-radius: 6px; border-left: 3px solid var(--orange); font-size: 14px; font-weight: 600; line-height: 1.5; color: #f8fafc; scroll-behavior: smooth; }
+  .vu-meter { display: flex; align-items: flex-end; gap: 3px; height: 20px; flex: 1; }
+  .vu-bar { flex: 1; height: 4px; border-radius: 2px; background: #14b8a6; transition: height 0.08s linear; opacity: 0.75; }
+
+  .stage-frame { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; background: #050608; padding: 10px; position: relative; overflow: hidden; }
+  .slide-stage { position: relative; overflow: hidden; border-radius: 4px; background: #0b0d10; box-shadow: 0 8px 32px rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.06); }
+  .shadow-host { transform-origin: top left; position: absolute; top: 0; left: 0; pointer-events: none; }
+
+  .audition-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+  .info-banner { padding: 8px 10px; border-radius: 7px; font-size: 11.5px; line-height: 1.45; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .info-banner.ok { background: var(--teal-soft); border: 1px solid rgba(20,184,166,0.28); color: #99f6e4; }
+  .info-banner.warn { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.32); color: #fde68a; }
+
+  .vp-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; gap: 8px; margin-top: 4px; }
+  .vp-row.active { border-color: var(--teal); background: rgba(20,184,166,0.07); }
+  .vn-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); cursor: pointer; }
+  .vn-card.active { border-color: var(--teal); background: rgba(20,184,166,0.09); }
+  .vn-card-title { font-size: 11.5px; font-weight: 700; color: var(--ink); }
+  .vn-card-desc { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .demo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .voice-cat-bar { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+  .voice-cat-btn { border: 1px solid var(--border); background: var(--bg); color: var(--muted); border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 700; cursor: pointer; }
+  .voice-cat-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+  .voice-cat-btn.active { background: var(--orange-soft); border-color: var(--orange); color: var(--ink); }
+  .demo-chip { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 7px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; }
+  .demo-chip:hover { border-color: var(--border-strong); }
+  .demo-chip.active { border-color: var(--teal); background: rgba(20,184,166,0.10); }
+  .demo-chip-name { font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .demo-chip-tag { font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vp-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+  .vp-diag { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+  .spec-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .spec-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; }
+  .spec-k { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+  .spec-v { font-size: 12px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .prog-track { width: 100%; height: 6px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; background: var(--orange); transition: width 0.3s ease; }
+  .stage-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .stage-chip { text-align: center; padding: 5px 4px; border-radius: 6px; font-size: 10.5px; font-weight: 600; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+  .stage-chip.active { border-color: var(--orange); color: var(--orange); background: var(--orange-soft); }
+  .stage-chip.done { border-color: rgba(20,184,166,0.4); color: #5eead4; background: var(--teal-soft); }
+  .qr-panel { display: none; gap: 12px; align-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; flex-wrap: wrap; }
+  .qr-box { width: 108px; height: 108px; border-radius: 6px; overflow: hidden; background: #14171c; flex-shrink: 0; }
+  .qr-box svg { width: 100%; height: 100%; display: block; }
+
+  details.adv-group { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  details.adv-group summary { font-size: 12px; font-weight: 700; color: var(--ink); cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.adv-group[open] summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+  .ai-dock { background: var(--panel); border-top: 1px solid var(--border); padding: 8px 14px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  .prompt-pills { display: flex; gap: 5px; overflow-x: auto; }
+  .prompt-pill { padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 11px; cursor: pointer; white-space: nowrap; }
+  .foot-status { height: 24px; padding: 0 14px; background: var(--bg); border-top: 1px solid var(--border); display: flex; align-items: center; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+  .foot-status.busy { color: var(--orange); font-weight: 600; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink); cursor: pointer; font-weight: 500; }
+  .range-row { display: flex; align-items: center; gap: 8px; }
+  .range-row input { flex: 1; }
+  .range-val { font-size: 11px; font-weight: 700; color: var(--orange); min-width: 38px; text-align: right; }
+  .app-shell.is-exporting .stepper,
+  .app-shell.is-exporting .top-actions,
+  .app-shell.is-exporting #chat-dock,
+  .app-shell.is-exporting #export-config-card {
+    pointer-events: none;
+    opacity: 0.42;
+    user-select: none;
+  }
+  .app-shell.is-exporting #export-progress-card {
+    border-color: rgba(249, 115, 22, 0.55);
+    box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.25);
+  }
+  #btn-toggle-chat { display: none; }
+  .exp-scope-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .exp-scope-btn.active { border-color: var(--orange); background: var(--orange-soft); color: #fdba74; font-weight: 700; }
+  .exp-chip-grid { display: flex; flex-wrap: wrap; gap: 5px; max-height: 118px; overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); }
+  .exp-scene-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 11px; cursor: pointer; max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .exp-scene-chip:hover { border-color: var(--border-strong); color: var(--ink); }
+  .exp-scene-chip.active { border-color: var(--orange); background: var(--orange-soft); color: #fde68a; font-weight: 700; }
+  @media (max-width: 560px) {
+    .ar-grid, .tpl-grid, .grid-2, .spec-grid, .stage-grid { grid-template-columns: 1fr; }
+    #btn-toggle-chat { display: inline-flex; }
+    .ai-dock.mobile-hidden { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">VD</div>
+      <div class="brand-text">
+        <div class="hdr-title" id="hdr-title">Trợ Lý Dựng Video</div>
+        <div class="hdr-meta" id="hdr-meta">16:9 · 0 phân cảnh · Toàn Nguyễn</div>
+      </div>
+      <div class="row" style="gap:4px;margin-left:4px">
+        <input type="file" id="file-doc" accept=".pptx,.ppt,.docx,.doc,.pdf,.txt,.md,.json" hidden />
+        <button type="button" class="btn btn-sm" id="btn-upload-doc" title="Tải tài liệu PPT / Word / PDF">Tải file</button>
+        <button type="button" class="btn btn-sm btn-teal" id="btn-ai-make" title="Tạo Video AI từ mô tả văn bản hoặc tài liệu">✨ Tạo Video AI</button>
+        <button type="button" class="btn btn-sm btn-danger" id="btn-reset-project" title="Xóa trắng toàn bộ phân cảnh cũ để tạo dự án mới">Xóa trắng</button>
+        <span class="badge" id="source-badge" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Chưa chọn file</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="ar-pill-group" title="Khung hình Video">
+        <button type="button" class="ar-btn active" data-ar="16:9">16:9</button>
+        <button type="button" class="ar-btn" data-ar="9:16">9:16</button>
+        <button type="button" class="ar-btn" data-ar="1:1">1:1</button>
+        <button type="button" class="ar-btn" data-ar="4:5">4:5</button>
+      </div>
+      <button type="button" class="btn btn-sm icon-btn" id="btn-refresh" title="Đồng bộ dữ liệu">↻</button>
+      <div class="mode-switch" id="studio-stepper">
+        <button type="button" class="step-tab active" data-step="edit">Dựng phim</button>
+        <button type="button" class="step-tab" data-step="export">Xuất MP4</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="alert-bar" id="alert-box">
+    <span id="alert-text"></span>
+    <div class="row" style="flex-shrink:0">
+      <button type="button" class="btn btn-sm icon-btn" id="alert-close">✕</button>
+    </div>
+  </div>
+  <div id="stale-server-banner" class="info-banner warn" style="display:none;margin:6px 10px 0 10px;padding:6px 10px;font-size:11px;flex-shrink:0">
+    <span>⚠️ Server plugin đang chạy bản cũ — Hãy <strong>Tắt rồi Bật lại plugin trong mục Plugins</strong> (hoặc <strong>đóng mở lại Antigravity</strong>) để nạp bản mới nhất.</span>
+  </div>
+
+  <main class="viewport">
+    <div id="view-studio" class="view-pane active">
+      <!-- STEP 01: DESKTOP PRO NLE WORKSPACE -->
+      <section id="step-edit" class="step-pane active">
+        <div class="card" id="empty-edit-card" style="display:none;margin:16px;align-items:center;text-align:center;padding:32px">
+          <div class="hint">Chưa có phân cảnh nào. Kéo thả file PPT / Word / PDF vào đây hoặc bấm <strong>Tải file</strong> trên thanh công cụ.</div>
+        </div>
+
+        <div class="nle-workspace" id="editor-wrap">
+          <div id="review-banner" class="info-banner warn" style="border-radius:0;padding:5px 12px;font-size:11px;flex-shrink:0">
+            <span id="review-text">Kịch bản đang là bản nháp. Hãy biên tập rồi bấm Duyệt.</span>
+            <div class="row" style="flex-shrink:0">
+              <button type="button" class="btn btn-sm btn-primary" id="btn-ai-rewrite-all">AI biên tập toàn bộ</button>
+              <button type="button" class="btn btn-sm btn-teal" id="btn-approve-script">Duyệt kịch bản</button>
+            </div>
+          </div>
+
+          <!-- UPPER SPLIT: PLAYER LEFT + INSPECTOR RIGHT -->
+          <div class="nle-upper">
+            <div class="nle-player">
+              <div class="stage-frame">
+                <span class="badge badge-orange" id="ed-html-badge" style="position:absolute;top:8px;right:8px;z-index:5;opacity:0.9">16:9</span>
+                <div id="slide-stage" class="slide-stage"><div id="slide-shadow-host" class="shadow-host"></div></div>
+              </div>
+              <div class="nle-transport">
+                <button type="button" class="btn btn-sm icon-btn" id="btn-prev-scene" title="Cảnh trước">⏮</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-play-pause" title="Phát / Tạm dừng">▶ Phát</button>
+                <button type="button" class="btn btn-sm icon-btn" id="btn-next-scene" title="Cảnh tiếp">⏭</button>
+                <span id="playhead-time" style="font-size:10.5px;font-family:Consolas,monospace;color:var(--muted);min-width:78px;font-variant-numeric:tabular-nums">00:00 / 00:05</span>
+                <input type="range" id="playhead-slider" min="0" max="1000" value="0" />
+                <button type="button" class="btn btn-sm btn-teal" id="btn-quick-preview" title="Phát cảnh này kèm giọng đang chọn ở tab Giọng &amp; Nhạc">🔊 Nghe cảnh</button>
+              </div>
+              <audio id="script-preview-audio" controls style="width:100%;height:30px;display:none;flex-shrink:0"></audio>
+
+              <div class="teleprompter" id="teleprompter-panel">
+                <div class="row-between">
+                  <span style="font-size:10.5px;font-weight:800;color:var(--orange)">MÁY NHẮC CHỮ PHÒNG THU (-14 LUFS)</span>
+                  <div class="row" style="gap:6px">
+                    <select id="mic-device-select" style="max-width:170px;height:24px;padding:0 6px;font-size:10.5px"></select>
+                    <span id="tp-timer" style="font-size:11px;font-family:Consolas,monospace;font-weight:700;color:var(--teal)">00:00</span>
+                  </div>
+                </div>
+                <div class="tp-screen" id="tp-script-box"></div>
+                <div class="row" style="align-items:center">
+                  <div class="vu-meter" id="tp-vu-meter"></div>
+                  <button type="button" class="btn btn-sm btn-danger" id="btn-rec-scene"><span id="lbl-rec-scene">Bắt đầu thu cảnh này</span></button>
+                  <button type="button" class="btn btn-sm btn-teal" id="btn-play-rec-scene" style="display:none">▶ Nghe bản thu</button>
+                  <button type="button" class="btn btn-sm" id="btn-clear-rec-scene" style="display:none" title="Xóa giọng cảnh này">✕</button>
+                  <button type="button" class="btn btn-sm" id="btn-tp-next">Cảnh tiếp →</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="nle-v-splitter" id="v-splitter" title="Kéo để chỉnh độ rộng bảng thuộc tính"></div>
+
+            <!-- DOCKED RIGHT INSPECTOR -->
+            <aside class="nle-inspector" id="nle-inspector">
+              <div class="insp-tabs">
+                <button type="button" class="insp-tab active" data-insp="scene"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>Nội dung</button>
+                <button type="button" class="insp-tab" data-insp="style"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Giao diện</button>
+                <button type="button" class="insp-tab" data-insp="voice"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>Giọng &amp; Nhạc</button>
+              </div>
+              <div class="insp-scroll">
+
+              <!-- TAB 1: NỘI DUNG -->
+              <div class="insp-pane active" id="insp-scene">
+                <div>
+                  <label id="ed-slide-label">Phân cảnh 01 — Tiêu đề</label>
+                  <input type="text" id="ed-title" placeholder="Tiêu đề hiển thị trên khung hình" />
+                </div>
+                <div>
+                  <label>Ý chính trên màn hình (mỗi dòng 1 ý)</label>
+                  <textarea id="ed-points" style="min-height:48px"></textarea>
+                </div>
+                <div>
+                  <div class="row-between" style="margin-bottom:4px">
+                    <div class="row" style="gap:8px">
+                      <label style="margin:0">Lời thoại kể chuyện</label>
+                      <span class="hint" id="ed-script-stats" style="font-size:10.5px">0 từ · ~5s</span>
+                    </div>
+                    <div class="row" style="gap:4px">
+                      <input type="file" id="file-slide-rec" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden />
+                      <button type="button" class="btn btn-sm" id="btn-toggle-tp" title="Mở máy nhắc chữ thu giọng cảnh này">Thu giọng</button>
+                      <button type="button" class="btn btn-sm" id="btn-attach-rec" title="Tải file ghi âm riêng cho cảnh này">Tải giọng</button>
+                    </div>
+                  </div>
+                  <textarea id="ed-script" style="min-height:78px"></textarea>
+                  <div class="row-between" style="margin-top:6px">
+                    <select id="ed-transition" style="width:auto;height:27px;padding:0 8px;font-size:11px">
+                      <option value="default">Chuyển cảnh mặc định</option>
+                      <option value="fade">Hòa tan mượt</option>
+                      <option value="smoothleft">Trượt ngang mượt</option>
+                      <option value="smoothup">Trượt lên mượt</option>
+                      <option value="circleopen">Mở vòng tròn</option>
+                      <option value="zoomin">Zoom vào</option>
+                      <option value="dissolve">Hạt tan</option>
+                    </select>
+                    <span class="hint" id="ed-rec-info"></span>
+                  </div>
+                </div>
+                <div style="border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--bg);display:flex;flex-direction:column;gap:5px">
+                  <div class="row-between">
+                    <label style="margin:0">Hình ảnh minh họa cảnh</label>
+                    <span class="hint" id="ed-img-status" style="font-size:10px">Chưa có ảnh</span>
+                  </div>
+                  <div class="row" style="gap:5px">
+                    <input type="file" id="file-scene-img" accept="image/*,.png,.jpg,.jpeg,.webp" hidden />
+                    <button type="button" class="btn btn-sm" id="btn-upload-scene-img">🖼️ Tải ảnh cảnh</button>
+                    <button type="button" class="btn btn-sm btn-teal" id="btn-ai-gen-img" title="Nhờ AI tạo ảnh minh họa điện ảnh cho cảnh này">🎨 AI Sinh Ảnh</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="btn-clear-scene-img" style="display:none" title="Xóa ảnh minh họa của cảnh này">✕ Xóa</button>
+                  </div>
+                </div>
+                <div class="ai-dock" id="chat-dock" style="border-radius:8px;border:1px solid var(--border);padding:8px">
+                  <div class="row-between" style="margin-bottom:4px">
+                    <label style="margin:0">Lệnh AI sửa nội dung cảnh</label>
+                    <button type="button" class="btn btn-sm" id="btn-ai-fix-slide">AI viết lại cảnh</button>
+                  </div>
+                  <div class="row" style="flex-wrap:nowrap">
+                    <input type="text" id="chat-input" placeholder="VD: viết ngắn gọn hơn, thêm câu hỏi mở…" style="flex:1" />
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-chat-send">AI sửa</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 2: VOICE & BGM -->
+              <div class="insp-pane" id="insp-voice">
+                <div>
+                  <label>Chế độ giọng đọc</label>
+                  <select id="voice-provider">
+                    <option value="gemini_tts">🎭 Giọng Diễn Xuất AI · Chuẩn Phim Tài Liệu (Gemini 2.5 · Tự ngắt nhấn)</option>
+                    <option value="edge_free">⚡ Giọng AI Miễn Phí (12 giọng · 0đ)</option>
+                    <option value="vieneu_local">🧬 Nhân bản Giọng Của Tôi (Từ mẫu 5–30s · Đọc cả bài)</option>
+                    <option value="real_voice">🎙️ Bản thu đã đọc sẵn cả bài (Tự chia cảnh)</option>
+                    <option value="scene_record">🎤 Thu giọng riêng từng phân cảnh</option>
+                  </select>
+                </div>
+
+                <div id="gemini-voice-box" style="background:var(--bg);border:1px solid rgba(245,158,11,0.45);border-radius:8px;padding:10px;display:none;flex-direction:column;gap:8px">
+                  <div class="row-between">
+                    <div style="font-size:11.5px;font-weight:700;color:var(--orange)">🎭 Giọng Diễn Xuất AI (Tự động ngắt nhịp, lấy hơi &amp; nhấn nhá)</div>
+                    <button type="button" class="btn btn-sm btn-teal" id="btn-gemini-audition" title="Nghe thử chất giọng diễn xuất này">▶ Nghe mẫu</button>
+                  </div>
+                  <div class="grid-2">
+                    <div>
+                      <label>Chất giọng diễn viên</label>
+                      <select id="gemini-voice-select">
+                        <option value="Orus">Orus · Nam Trầm Hùng (Chuẩn Toàn Bộ Lịch Sử)</option>
+                        <option value="Charon">Charon · Nam Trầm Sâu Điện Ảnh</option>
+                        <option value="Fenrir">Fenrir · Nam Kịch Tính &amp; Bí Ẩn</option>
+                        <option value="Puck">Puck · Nam Sáng &amp; Cuốn Hút (YouTube)</option>
+                        <option value="Aoede">Aoede · Nữ Truyền Cảm Kể Chuyện</option>
+                        <option value="Kore">Kore · Nữ Sắc Nét Tài Liệu</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label>Đạo diễn diễn xuất tự động</label>
+                      <select id="gemini-style-select">
+                        <option value="history_cinema">🎬 Toàn Bộ Lịch Sử · Trầm hùng &amp; Ngắt kịch tính</option>
+                        <option value="vox_essay">🧠 Vox Video Essay · Sâu sắc &amp; Điềm tĩnh</option>
+                        <option value="youtube_energy">🔥 YouTube · Hào hứng &amp; Nhấn từ khóa</option>
+                        <option value="podcast_real">🎧 Podcast · Tâm sự gần gũi đời thường</option>
+                        <option value="teacher_warm">📚 Giảng bài · Truyền cảm &amp; Rõ ý</option>
+                        <option value="shorts_viral">⚡ Review Phim / Shorts · Nhanh &amp; Gay cấn</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label>Giọng vùng miền (Bắc · Nam · Trung)</label>
+                    <select id="gemini-accent-select">
+                      <option value="north">🧭 Miền Bắc · Chuẩn Hà Nội (Tròn vành rõ chữ)</option>
+                      <option value="south">🌴 Miền Nam · Sài Gòn (Ấm áp · Tự nhiên)</option>
+                      <option value="central">🌊 Miền Trung · Dịu nhẹ (Truyền cảm · Dễ nghe)</option>
+                    </select>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:4px;padding-top:4px;border-top:1px solid var(--border)">
+                    <div class="row-between">
+                      <label style="margin:0">Google Gemini API Key</label>
+                      <span class="hint" id="gemini-key-status" style="font-size:10.5px;color:var(--teal)">Chưa nhập Key</span>
+                    </div>
+                    <div class="row" style="gap:5px;flex-wrap:nowrap">
+                      <input type="password" id="gemini-key-input" placeholder="Dán Gemini API Key (aistudio.google.com/apikey)…" style="flex:1" />
+                      <button type="button" class="btn btn-sm btn-primary" id="btn-save-gemini-key">Lưu Key</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="real-voice-box" style="background:var(--bg);border:1px solid rgba(20,184,166,0.45);border-radius:8px;padding:10px;display:none;flex-direction:column;gap:9px">
+                  <div id="rv-clone-sample-box" style="display:none;flex-direction:column;gap:8px">
+                    <div style="font-size:11.5px;font-weight:700;color:var(--teal)">🧬 Nhân bản Giọng Của Bạn (Đọc đúng kịch bản cho toàn bộ cảnh)</div>
+                    <div class="row" style="gap:6px">
+                      <input type="file" id="file-clone-sample" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden />
+                      <button type="button" class="btn btn-sm btn-teal" id="btn-upload-clone-sample">📁 Chọn mẫu giọng (5–30s)</button>
+                      <button type="button" class="btn btn-sm btn-danger" id="btn-mic-clone-sample"><span id="lbl-mic-clone-sample">🎤 Thu mẫu 10s</span></button>
+                    </div>
+                    <div>
+                      <label>Chế độ giữ màu giọng</label>
+                      <select id="vieneu-style-select">
+                        <option value="clone_expressive">Giọng bạn 100% · Tự nhiên truyền cảm (Khuyên dùng)</option>
+                        <option value="clone_faithful">Giọng bạn 100% · Giữ sát nhịp bản thu gốc</option>
+                        <option value="clone_energetic">Giọng bạn · Năng lượng YouTube nhanh gọn</option>
+                        <option value="clone_blend">Phối mượt giọng bạn + Phát thanh viên</option>
+                      </select>
+                    </div>
+                    <div class="hint" id="clone-sample-status">Chưa có mẫu giọng. Chỉ cần tải 1 đoạn giọng 5–30s (như file 9s của bạn) — máy tự dựng giọng đó đọc hết lời thoại cả bài!</div>
+                  </div>
+                  <div id="rv-minimax-steps" style="display:flex;flex-direction:column;gap:8px">
+                    <div style="display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+                      <div style="font-size:11.5px;font-weight:700;color:var(--ink)">1. Xuất file đọc toàn bộ kịch bản (MiniMax)</div>
+                      <div class="row" style="gap:6px">
+                        <button type="button" class="btn btn-sm btn-teal" id="btn-copy-full-script">📋 Copy kịch bản</button>
+                        <a class="btn btn-sm btn-primary" href="https://www.minimax.io/audio/voices-cloning" target="_blank" rel="noopener noreferrer" id="link-minimax-clone" style="text-decoration:none">① Clone mẫu ↗</a>
+                        <a class="btn btn-sm btn-primary" href="https://www.minimax.io/audio/text-to-speech" target="_blank" rel="noopener noreferrer" id="link-minimax-tts" style="text-decoration:none">② Dán &amp; Xuất cả bài ↗</a>
+                      </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+                      <div style="font-size:11.5px;font-weight:700;color:var(--ink)">2. Tải bản thu đã đọc cả bài vào Studio</div>
+                      <div class="row" style="gap:6px">
+                        <input type="file" id="file-full-voice" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden />
+                        <button type="button" class="btn btn-sm btn-teal" id="btn-inline-full-voice">📁 Tải bản đọc cả bài</button>
+                        <button type="button" class="btn btn-sm btn-danger" id="btn-inline-mic"><span id="lbl-inline-mic">🎤 Thu trực tiếp</span></button>
+                        <button type="button" class="btn btn-sm" id="btn-clear-full-voice" style="display:none" title="Xóa bản thu đã tải để quay lại dùng Giọng AI đọc lời thoại">🗑️ Xóa bản thu</button>
+                      </div>
+                      <div class="hint" id="full-voice-status">Chưa tải bản đọc cả bài. (Lưu ý: đây là nơi tải file đã đọc hết kịch bản, không phải file mẫu ngắn 5–10s).</div>
+                    </div>
+                  </div>
+                  <div id="rv-scene-record-banner" style="display:none;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.35);border-radius:6px;padding:9px;flex-direction:column;gap:4px">
+                    <div style="font-size:11.5px;font-weight:700;color:var(--orange)">🎤 Thu giọng riêng từng phân cảnh</div>
+                    <div class="hint" id="scene-record-status">Đã thu 0/0 phân cảnh.</div>
+                  </div>
+                </div>
+
+                <div id="provider-banner" class="info-banner ok" style="display:none">
+                  <span id="provider-status-text">Sẵn sàng</span>
+                </div>
+
+                <div id="edge-voice-row">
+                  <div class="row-between" style="margin-bottom:6px">
+                    <label style="margin:0">Chọn giọng AI (chạm thẻ hoặc bấm ▶ để chọn &amp; nghe mẫu)</label>
+                    <span class="badge badge-ok" id="free-voice-active-badge">YouTube Essay · Tự Nhiên</span>
+                  </div>
+                  <div class="voice-cat-bar" id="voice-cat-bar">
+                    <button type="button" class="voice-cat-btn active" data-vcat="all">Tất cả (12)</button>
+                    <button type="button" class="voice-cat-btn" data-vcat="review">Review Phim</button>
+                    <button type="button" class="voice-cat-btn" data-vcat="history">Lịch Sử · Bí Ẩn</button>
+                    <button type="button" class="voice-cat-btn" data-vcat="shorts">Shorts · Sale</button>
+                    <button type="button" class="voice-cat-btn" data-vcat="youtube">YouTube · MC</button>
+                    <button type="button" class="voice-cat-btn" data-vcat="podcast">Podcast</button>
+                  </div>
+                  <div class="demo-grid" id="edge-voice-grid"></div>
+                </div>
+
+                <div id="voice-style-tune-box" style="display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px">
+                  <div style="font-size:11.5px;font-weight:700;color:var(--ink)">Phong cách âm thanh &amp; Tốc độ đọc (áp dụng toàn video)</div>
+                  <div class="row" style="gap:5px">
+                    <button type="button" class="btn btn-sm rv-combo-btn" data-combo="youtube_energy">🔥 YouTube</button>
+                    <button type="button" class="btn btn-sm rv-combo-btn" data-combo="shorts_hype">⚡ Shorts</button>
+                    <button type="button" class="btn btn-sm rv-combo-btn" data-combo="cinema_warm">🎬 Điện ảnh</button>
+                    <button type="button" class="btn btn-sm rv-combo-btn" data-combo="podcast_clear">🎧 Podcast</button>
+                    <button type="button" class="btn btn-sm rv-combo-btn" data-combo="natural_human">🌿 Nguyên bản</button>
+                  </div>
+                  <details class="adv-group" id="rv-fine-tune">
+                    <summary><span>Tùy chỉnh chi tiết (Tốc độ, Tông giọng…)</span><span class="hint" style="font-size:10.5px">Mở rộng</span></summary>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                      <div class="grid-2">
+                        <div>
+                          <label>Phong cách âm thanh</label>
+                          <select id="rv-style-select">
+                            <option value="youtube_energy">🔥 YouTube Năng lượng</option>
+                            <option value="shorts_hype">⚡ Shorts / TikTok</option>
+                            <option value="cinema_warm">🎬 Lịch Sử Điện ảnh</option>
+                            <option value="radio_mc">🎙️ Phát thanh / MC</option>
+                            <option value="motivational_power">🚀 Truyền cảm hứng</option>
+                            <option value="podcast_clear">🎧 Podcast Phòng thu</option>
+                            <option value="asmr_intimate">🌙 Thì thầm Kể chuyện</option>
+                            <option value="natural_human">🌿 Nguyên bản Tự nhiên</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label>Nhịp cắt khoảng lặng</label>
+                          <select id="rv-pace-select">
+                            <option value="normal">Tự nhiên</option>
+                            <option value="snappy">Gọn nhịp (&gt; 0.34s)</option>
+                            <option value="tight">Dồn dập (&gt; 0.22s)</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <label>Tốc độ đọc</label>
+                        <div class="row" style="gap:5px">
+                          <button type="button" class="btn btn-sm rv-speed-btn" data-rvspd="0.95">0.95×</button>
+                          <button type="button" class="btn btn-sm rv-speed-btn" data-rvspd="1">1.0×</button>
+                          <button type="button" class="btn btn-sm rv-speed-btn" data-rvspd="1.05">1.05×</button>
+                          <button type="button" class="btn btn-sm rv-speed-btn" data-rvspd="1.08">1.08×</button>
+                          <button type="button" class="btn btn-sm rv-speed-btn" data-rvspd="1.12">1.12×</button>
+                          <button type="button" class="btn btn-sm rv-speed-btn" data-rvspd="1.15">1.15×</button>
+                        </div>
+                      </div>
+                      <div>
+                        <label>Tông giọng</label>
+                        <div class="range-row"><input type="range" id="rv-pitch-range" min="-4" max="4" step="0.5" value="0" /><span class="range-val" id="val-rv-pitch">0.0%</span></div>
+                      </div>
+                      <div class="grid-2">
+                        <div>
+                          <label>Độ sáng sắc nét</label>
+                          <select id="rv-clarity-select">
+                            <option value="0">Chuẩn</option>
+                            <option value="1">Sáng rõ</option>
+                            <option value="2">Siêu sắc nét</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label>Độ dày ấm</label>
+                          <select id="rv-warmth-select">
+                            <option value="0">Chuẩn</option>
+                            <option value="1">Ấm áp vừa</option>
+                            <option value="2">Trầm dày</option>
+                          </select>
+                        </div>
+                      </div>
+                      <label class="chk"><input type="checkbox" id="rv-trim-silence" /> Cắt khoảng lặng dài ở đầu/cuối</label>
+                    </div>
+                  </details>
+                </div>
+
+                <div>
+                  <label>Nhạc nền tự hạ âm khi nói</label>
+                  <select id="bgm-select">
+                    <option value="documentary_warm">Trầm ấm Tài liệu điện ảnh</option>
+                    <option value="cinematic_history">Điện ảnh Lịch sử</option>
+                    <option value="corporate_luxury">Sang trọng Chuyên gia</option>
+                    <option value="inspiring_ambient">Du dương Học thuật</option>
+                    <option value="tech_pulse">Nhịp Khoa học hiện đại</option>
+                    <option value="custom">Nhạc nền của tôi</option>
+                    <option value="none">Không dùng nhạc nền</option>
+                  </select>
+                  <div class="row" style="margin-top:6px">
+                    <input type="file" id="file-bgm" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden />
+                    <button type="button" class="btn btn-sm" id="btn-upload-bgm">Tải nhạc riêng</button>
+                    <span id="bgm-custom-name" class="hint" style="font-size:10.5px">Chưa có file nhạc riêng</span>
+                  </div>
+                  <div style="margin-top:8px">
+                    <div class="row-between" style="margin-bottom:3px">
+                      <label style="margin:0">Âm lượng nhạc nền (khi nói tự hạ êm)</label>
+                      <button type="button" class="btn btn-sm btn-teal" id="btn-preview-bgm" style="height:22px;padding:0 8px;font-size:10px">🎵 Nghe nhạc</button>
+                    </div>
+                    <div class="range-row"><input type="range" id="bgm-vol-range" min="0" max="100" step="2" value="42" /><span class="range-val" id="val-bgm-vol">42%</span></div>
+                    <audio id="bgm-only-audio" controls style="width:100%;height:30px;display:none;margin-top:4px"></audio>
+                  </div>
+                  <label class="chk" style="margin-top:8px"><input type="checkbox" id="set-enhance" checked /> Bật lọc ồn &amp; chuẩn hóa âm lượng phòng thu</label>
+                  <label class="chk" style="margin-top:6px"><input type="checkbox" id="set-lock-single-voice" checked /> 🔒 Đồng bộ 1 giọng &amp; nhạc nền này cho toàn bộ các cảnh (không lẫn giọng)</label>
+                </div>
+
+                <div class="row-between">
+                  <button type="button" class="btn btn-sm btn-teal" id="btn-setup-audition">▶ Nghe thử giọng đang chọn + nhạc nền</button>
+                </div>
+                <audio id="setup-audition-audio" controls style="width:100%;height:34px;display:none"></audio>
+              </div>
+
+              <!-- TAB 2: GIAO DIỆN -->
+              <div class="insp-pane" id="insp-style">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-preset-documentary" title="Áp dụng ngay combo Giọng Lịch Sử Trầm + Nhạc Điện Ảnh 45% + Hiệu Ứng Khung Phim">🎬 Bật Chuẩn Phim Tài Liệu (Giọng + Nhạc + Hiệu Ứng)</button>
+                <div>
+                  <label>Bộ màu &amp; Không gian liền mạch toàn video</label>
+                  <select id="visual-theme-select">
+                    <option value="none">Tự do theo từng mẫu (Đa sắc)</option>
+                    <option value="vox_editorial">NotebookLM / Vox Sáng Tinh Tế (Kem ấm)</option>
+                    <option value="obsidian_pro">Tài Liệu Tối Hiện Đại (Obsidian)</option>
+                    <option value="cinema_history">Lịch Sử Điện Ảnh Trầm Ấm</option>
+                    <option value="creative_free">Sáng Tạo Tự Do (Ưu tiên HTML/SVG riêng)</option>
+                  </select>
+                </div>
+                <button type="button" class="btn btn-sm btn-teal" id="btn-copy-creative-prompt" title="Copy lệnh mẫu để dán vào Antigravity AI Chat tự vẽ từng cảnh HTML5/SVG sáng tạo không gò bó mẫu">📋 Copy lệnh nhờ AI Chat vẽ Video Sáng Tạo</button>
+                <button type="button" class="btn btn-sm" id="btn-ai-gen-all-imgs" title="Nhờ AI Chat tự vẽ ảnh minh họa điện ảnh cho toàn bộ các phân cảnh">🎨 AI Sinh Ảnh Minh Họa Cho Mọi Cảnh</button>
+                <div class="ai-dock" style="border-radius:8px;border:1px solid var(--border);padding:8px">
+                  <label style="margin:0 0 4px 0">Tạo lại giao diện theo lệnh AI</label>
+                  <div class="row" style="flex-wrap:nowrap">
+                    <input type="text" id="style-ai-input" placeholder="VD: vẽ sơ đồ SVG, kiểu Review phim, dọc 9:16…" style="flex:1" />
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-style-ai-send">Tạo theo ý</button>
+                  </div>
+                </div>
+                <div class="row" style="gap:5px">
+                  <button type="button" class="btn btn-sm" id="btn-regen-scene-style" title="Đổi biến thể bố cục cảnh này">Đổi biến thể</button>
+                  <button type="button" class="btn btn-sm btn-teal" id="btn-apply-style-all" title="Áp dụng mẫu đang chọn cho tất cả cảnh">Áp dụng mọi cảnh</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-ai-auto-style" title="AI tự chọn mẫu phù hợp theo nội dung từng cảnh">AI tự phối</button>
+                </div>
+                <label class="chk" style="margin:0"><input type="checkbox" id="chk-tpl-override" /> Đồng bộ 1 mẫu cho mọi cảnh</label>
+                <div class="tpl-grid" id="tpl-grid"></div>
+              </div>
+              </div><!-- /.insp-scroll -->
+            </aside>
+          </div><!-- /.nle-upper -->
+
+          <div class="nle-h-splitter" id="h-splitter" title="Kéo để chỉnh chiều cao Timeline"></div>
+
+          <!-- FULL-WIDTH BOTTOM MULTI-TRACK TIMELINE -->
+          <div class="nle-timeline" id="nle-timeline">
+            <div class="tl-toolbar">
+              <div class="row" style="gap:4px">
+                <button type="button" class="btn btn-sm" id="btn-tl-add" title="Thêm cảnh">+ Thêm</button>
+                <button type="button" class="btn btn-sm" id="btn-tl-dup" title="Nhân bản cảnh">Nhân bản</button>
+                <button type="button" class="btn btn-sm btn-danger" id="btn-tl-del" title="Xóa cảnh">Xóa</button>
+              </div>
+              <div class="row" style="gap:8px;min-width:0;flex:1;justify-content:center">
+                <span class="hint" id="timeline-summary" style="font-weight:700;color:var(--ink);font-size:10.5px;flex-shrink:0">Tổng: 00:00 · 0 cảnh</span>
+                <div class="tl-prosody-bar" id="tl-prosody-bar">
+                  <span class="hint" id="tl-po-hint" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">💡 Bấm vào từng câu ở thanh A1 để chỉnh chỗ Nhấn &amp; Ngắt nghỉ</span>
+                  <div id="tl-po-controls" style="display:none;align-items:center;gap:4px">
+                    <span id="tl-po-label" style="font-size:10px;font-weight:800;color:var(--orange);white-space:nowrap">Câu #1</span>
+                    <select id="tl-po-tone" title="Chọn sắc thái đọc cho câu này">
+                      <option value="auto">🤖 AI tự động</option>
+                      <option value="emphasis">🔥 Nhấn mạnh</option>
+                      <option value="deep">🤫 Trầm sâu</option>
+                      <option value="hype">⚡ Cao trào</option>
+                      <option value="question">❓ Lên giọng</option>
+                      <option value="calm">🌿 Đều nhịp</option>
+                    </select>
+                    <select id="tl-po-pause" title="Thời gian ngừng sau câu này">
+                      <option value="auto">Nghỉ tự động</option>
+                      <option value="0.15">Ngắn 0.15s</option>
+                      <option value="0.38">Vừa 0.38s</option>
+                      <option value="0.65">Ngắt sâu 0.65s</option>
+                      <option value="0.95">Điểm rơi 0.95s</option>
+                    </select>
+                    <button type="button" class="btn btn-sm" id="btn-po-reset" style="height:22px;padding:0 6px;font-size:10px" title="Đặt lại câu này về tự động">↺</button>
+                    <button type="button" class="btn btn-sm btn-teal" id="btn-po-preview" style="height:22px;padding:0 7px;font-size:10px" title="Nghe thử ngay sau khi chỉnh">🔊 Nghe</button>
+                  </div>
+                </div>
+              </div>
+              <div class="tl-zoom-wrap">
+                <span>Zoom</span>
+                <input type="range" id="tl-zoom" min="4" max="14" step="1" value="6" />
+              </div>
+            </div>
+            <div class="tl-body">
+              <div class="tl-headers">
+                <div class="tl-h-cell tl-h-ruler">TIME</div>
+                <div class="tl-h-cell tl-h-v1">V1</div>
+                <div class="tl-h-cell tl-h-a1">A1</div>
+                <div class="tl-h-cell tl-h-a2">A2</div>
+              </div>
+              <div class="tl-lanes" id="tl-lanes">
+                <div class="tl-lanes-inner" id="tl-lanes-inner">
+                  <div class="tl-ruler" id="tl-ruler" title="Bấm để nhảy tới vị trí thời gian"></div>
+                  <div class="tl-playhead" id="tl-playhead"></div>
+                  <div class="tl-lane-v1"><div class="scene-strip" id="slide-list"></div></div>
+                  <div class="tl-lane-a1">
+                    <div class="tl-clause-strip" id="tl-clause-strip" title="Bấm vào từng câu để tùy chỉnh nhấn giọng &amp; ngắt nghỉ">
+                      <span class="hint" style="font-size:10px;padding:0 6px">Chưa có lời thoại để chia câu nhấn nhá</span>
+                    </div>
+                  </div>
+                  <div class="tl-lane-a2">
+                    <div class="tl-audio-strip bgm" id="tl-bgm-strip" title="Bấm để mở cài đặt nhạc nền">
+                      <span style="white-space:nowrap">A2 · Nhạc: <strong id="bgm-summary-badge">Trầm ấm</strong></span>
+                      <div class="tl-bgm-controls" id="tl-bgm-controls">
+                        <input type="range" id="tl-bgm-vol" min="0" max="100" step="2" value="42" title="Chỉnh âm lượng nhạc nền" />
+                        <span id="tl-bgm-vol-val" style="font-size:10px;font-family:Consolas,monospace;min-width:28px;text-align:right">42%</span>
+                        <button type="button" class="btn btn-sm" id="btn-tl-bgm-play" style="height:20px;padding:0 6px;font-size:10px" title="Nghe thử nhạc nền ngay">🎵 Nghe</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 03 -->
+      <section id="step-export" class="step-pane">
+        <div class="card" id="export-config-card">
+          <div class="card-head">
+            <span class="card-title">Thông số xuất bản Video MP4</span>
+            <span class="badge badge-ok" id="sum-scenes">0 phân cảnh</span>
+          </div>
+          <div class="spec-grid">
+            <div class="spec-cell"><div class="spec-k">Khung hình</div><div class="spec-v" id="sum-ar">16:9 Ngang</div></div>
+            <div class="spec-cell"><div class="spec-k">Mẫu thiết kế</div><div class="spec-v" id="sum-tpl">Đa mẫu</div></div>
+            <div class="spec-cell"><div class="spec-k">Giọng đọc</div><div class="spec-v" id="sum-voice">Edge AI</div></div>
+            <div class="spec-cell"><div class="spec-k">Nhạc nền</div><div class="spec-v" id="sum-bgm">Trầm ấm</div></div>
+          </div>
+          <div id="exp-scope-box" style="display:flex;flex-direction:column;gap:7px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel)">
+            <label style="margin:0">Phạm vi xuất video (Xuất toàn bộ hoặc xuất thử nhanh)</label>
+            <div class="exp-scope-bar" id="exp-scope-bar">
+              <button type="button" class="btn btn-sm exp-scope-btn active" data-scope="all">🎬 Toàn bộ video</button>
+              <button type="button" class="btn btn-sm exp-scope-btn" data-scope="current" id="btn-scope-current">⚡ Chỉ Cảnh #1</button>
+              <button type="button" class="btn btn-sm exp-scope-btn" data-scope="custom">🎯 Chọn cảnh tùy ý</button>
+            </div>
+            <div id="exp-custom-scenes-wrap" style="display:none;flex-direction:column;gap:6px">
+              <div class="row" style="gap:5px">
+                <button type="button" class="btn btn-sm" id="btn-exp-sel-all">Chọn hết</button>
+                <button type="button" class="btn btn-sm" id="btn-exp-sel-first2">2 cảnh đầu</button>
+                <button type="button" class="btn btn-sm" id="btn-exp-sel-clear">Bỏ chọn</button>
+                <input type="text" id="exp-scene-range" placeholder="VD: 1, 3-5" style="flex:1;min-width:95px;font-size:11px" title="Nhập số cảnh hoặc khoảng cảnh, ví dụ: 1, 3-5" />
+              </div>
+              <div class="exp-chip-grid" id="exp-scene-chips"></div>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>Độ phân giải</label>
+              <select id="exp-res">
+                <option value="720p">HD 720p (Nhanh)</option>
+                <option value="1080p">Full HD 1080p (Sắc nét)</option>
+              </select>
+            </div>
+            <div>
+              <label>Chế độ Render</label>
+              <select id="exp-mode">
+                <option value="smart">Chuyển động Thông minh (Khuyên dùng · Nhanh gấp 8× · Đủ SVG tự vẽ)</option>
+                <option value="fast">Siêu tốc Máy yếu (Xuất 10 cảnh ~15s · Nhẹ CPU/RAM nhất)</option>
+                <option value="motion">Cinema 24–30fps Tối đa (Mượt nhất · Máy cấu hình khỏe)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>Chuyển cảnh chung</label>
+              <select id="exp-tr">
+                <option value="auto">Tự động phối chuyển cảnh điện ảnh (Khuyên dùng)</option>
+                <option value="fade">Hòa tan mượt (Crossfade 0.6s)</option>
+                <option value="smoothleft">Trượt ngang mượt</option>
+                <option value="smoothup">Trượt lên mượt</option>
+                <option value="zoomin">Zoom vào</option>
+                <option value="dipblack">Mờ qua đen (Xuất nhanh nhất)</option>
+                <option value="none">Cắt thẳng (Xuất nhanh nhất)</option>
+              </select>
+            </div>
+            <div>
+              <label>Kiểu phụ đề</label>
+              <select id="exp-sub-style">
+                <option value="cinema">Điện ảnh tối giản (Nền mờ đáy + chữ sáng)</option>
+                <option value="tiktok">TikTok Pop (Chữ đậm viền đen nổi bật)</option>
+                <option value="box">Hộp nền tối (Đọc rõ mọi nền)</option>
+                <option value="none">Tắt phụ đề</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label>Thư mục lưu file MP4 xuất ra</label>
+            <div class="row" style="flex-wrap:nowrap;gap:5px">
+              <input type="text" id="exp-dir-input" placeholder="Đường dẫn thư mục lưu video MP4…" style="flex:1;font-size:11px;font-family:Consolas,monospace" />
+              <button type="button" class="btn btn-sm btn-teal" id="btn-pick-exp-dir" title="Mở hộp thoại chọn thư mục lưu">📂 Chọn…</button>
+              <button type="button" class="btn btn-sm" id="btn-save-exp-dir" title="Lưu đường dẫn thư mục">Lưu</button>
+              <button type="button" class="btn btn-sm" id="btn-open-exp-dir" title="Mở thư mục trong Explorer">Mở</button>
+              <button type="button" class="btn btn-sm" id="btn-reset-exp-dir" title="Đặt về thư mục mặc định">Mặc định</button>
+            </div>
+          </div>
+          <div class="hint" style="font-size:10.5px">Mẹo: Để hiệu ứng tô sáng thẻ &amp; sơ đồ chạy khớp từng câu nói, hãy giữ chế độ <strong>Chuyển động Thông minh (smart)</strong> hoặc <strong>Mượt (motion)</strong>. Chế độ <strong>Siêu tốc (fast)</strong> chỉ xuất ảnh tĩnh để nháp nhanh. Những cảnh đã bấm <strong>🔊 Nghe cảnh</strong> sẽ dùng lại từ cache (0.1s).</div>
+          <div class="row-between" style="margin-top:4px">
+            <button type="button" class="btn" id="btn-back-edit">← 01 Dựng Video</button>
+            <button type="button" class="btn btn-primary btn-lg" id="btn-export-mp4" style="flex:1;max-width:260px">Bắt đầu xuất Video MP4</button>
+          </div>
+        </div>
+
+        <div class="card" id="export-progress-card" style="display:none">
+          <div class="card-head">
+            <span class="card-title" id="prog-step">Đang khởi tạo…</span>
+            <div class="row" style="gap:6px">
+              <button type="button" class="btn btn-sm btn-danger" id="btn-cancel-render" style="display:none">✕ Dừng xuất</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-resume-render" style="display:none">▶ Tiếp tục xuất</button>
+              <span class="badge badge-orange" id="prog-pct">0%</span>
+            </div>
+          </div>
+          <div id="prog-lock-note" class="info-banner warn" style="display:none;font-size:11px;padding:6px 9px">🔒 Đang xuất MP4 — Các thao tác khác tạm khóa để đảm bảo ổn định. Bạn chỉ có thể bấm <strong>Dừng xuất</strong>.</div>
+          <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+          <div class="stage-grid">
+            <div class="stage-chip" data-stage="slides">01 Dựng hình</div>
+            <div class="stage-chip" data-stage="voice">02 Giọng &amp; Nhạc</div>
+            <div class="stage-chip" data-stage="clips">03 Chuyển động</div>
+            <div class="stage-chip" data-stage="merge">04 Đóng gói</div>
+          </div>
+          <div class="hint" id="prog-time">Thời gian xử lý: 0.0s</div>
+        </div>
+
+        <div class="card" id="last-mp4-box" style="display:none">
+          <div class="card-head">
+            <span class="card-title">Video thành phẩm</span>
+            <span class="badge badge-ok" id="last-mp4-meta">MP4</span>
+          </div>
+          <video id="result-video" controls playsinline style="width:100%;border-radius:8px;background:#000;display:none;max-height:260px"></video>
+          <div class="row">
+            <button type="button" class="btn btn-primary" id="btn-watch-video">Xem trực tiếp</button>
+            <button type="button" class="btn btn-teal" id="btn-download-video">Tải xuống MP4</button>
+            <button type="button" class="btn" id="btn-open-share-link">Mở trang di động</button>
+          </div>
+          <div id="share-qr-box" class="qr-panel">
+            <div class="qr-box" id="share-qr-svg"></div>
+            <div style="flex:1;min-width:160px;display:flex;flex-direction:column;gap:6px">
+              <div style="font-size:11.5px;font-weight:600">Quét mã QR bằng điện thoại cùng mạng Wi-Fi để xem hoặc tải về</div>
+              <div class="row">
+                <input type="text" id="share-url-input" readonly style="flex:1;font-size:11px" />
+                <button type="button" class="btn btn-sm" id="btn-copy-share">Sao chép</button>
+              </div>
+            </div>
+          </div>
+          <div id="last-mp4-path" class="hint" style="font-size:10.5px;word-break:break-all"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot-status" id="status-bar">Sẵn sàng</footer>
+  <div class="drop-overlay" id="drop-overlay"><span>Thả file PPT / Word / PDF hoặc file giọng đọc (.mp3 / .wav) vào đây</span></div>
+
+  <div class="modal-backdrop" id="creator-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span style="font-size:12.5px;font-weight:800;color:var(--ink)">✨ Tạo Video AI đa năng (Lịch sử, Giới thiệu, Review, Shorts…)</span>
+        <button type="button" class="btn btn-sm icon-btn" id="btn-creator-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label>1. Cách tạo</label>
+          <div class="creator-mode-row">
+            <button type="button" class="creator-mode-btn active" data-cmode="from_prompt">Tạo mới từ mô tả</button>
+            <button type="button" class="creator-mode-btn" data-cmode="from_file_and_prompt">Dựa vào file + mô tả</button>
+            <button type="button" class="creator-mode-btn" data-cmode="restyle_all">Chỉ đổi mẫu giao diện</button>
+          </div>
+        </div>
+        <div>
+          <label>2. Thể loại &amp; Phong cách</label>
+          <div class="creator-genre-grid">
+            <button type="button" class="creator-genre-btn active" data-cgenre="auto">Tự nhận diện</button>
+            <button type="button" class="creator-genre-btn" data-cgenre="history">Lịch Sử</button>
+            <button type="button" class="creator-genre-btn" data-cgenre="promo">Giới Thiệu / Brand</button>
+            <button type="button" class="creator-genre-btn" data-cgenre="review">Review Phim</button>
+            <button type="button" class="creator-genre-btn" data-cgenre="essay">Video Essay (Vox)</button>
+            <button type="button" class="creator-genre-btn" data-cgenre="shorts">TikTok / Shorts 9:16</button>
+            <button type="button" class="creator-genre-btn" data-cgenre="tech">Công Nghệ / Pixel</button>
+          </div>
+        </div>
+        <div>
+          <label>3. Mô tả nội dung &amp; yêu cầu của bạn</label>
+          <textarea id="creator-prompt" style="min-height:92px" placeholder="VD: Làm video lịch sử trận Bạch Đằng năm 938 hào hùng... hoặc: Giới thiệu quán cà phê rang xay thủ công, nhấn mạnh 3 ưu điểm..."></textarea>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Số phân cảnh</label>
+            <select id="creator-scene-count">
+              <option value="8">8 phân cảnh (Chuẩn)</option>
+              <option value="5">5 phân cảnh (Ngắn gọn)</option>
+              <option value="6">6 phân cảnh</option>
+              <option value="10">10 phân cảnh (Chi tiết)</option>
+              <option value="12">12 phân cảnh (Dài)</option>
+            </select>
+          </div>
+          <div>
+            <label>Khung hình</label>
+            <select id="creator-aspect">
+              <option value="auto">Tự động theo thể loại</option>
+              <option value="16:9">16:9 Ngang (YouTube)</option>
+              <option value="9:16">9:16 Dọc (TikTok / Shorts)</option>
+              <option value="1:1">1:1 Vuông (Facebook / IG)</option>
+            </select>
+          </div>
+        </div>
+        <label class="chk"><input type="checkbox" id="creator-auto-voice" checked /> Tự chọn giọng đọc &amp; nhạc nền hợp thể loại</label>
+        <label class="chk" style="display:none"><input type="checkbox" id="creator-use-chat-ai" /> ✨ Tự động biên tập chuyên sâu &amp; vẽ sơ đồ SVG ngay trong plugin</label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-sm" id="btn-creator-cancel">Đóng</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-creator-run">✨ Tạo toàn bộ Video ngay</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>window.__STUDIO_BUILD_ID = "${BUILD_ID}";</script>
+<script>${MOTION_CORE_JS}</script>
+<script type="module">${jsCode}</script>
+</body>
+</html>`;
+
+const outPath = path.join(PLUGIN_ROOT, 'studio.html');
+fs.writeFileSync(outPath, html, 'utf8');
+console.log(`BUILT_STUDIO_HTML_BYTES=${Buffer.byteLength(html, 'utf8')}`);
