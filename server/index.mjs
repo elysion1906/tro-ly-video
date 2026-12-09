@@ -2441,6 +2441,12 @@ rl.on('line', async (raw) => {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {}, resources: {} },
         serverInfo: { name: 'studio', version: '3.0.0' },
+        instructions: [
+          'Bạn đang kết nối với plugin Trợ Lý Dựng Video (v3.0).',
+          '1) TỰ ĐỘNG HIỂU YÊU CẦU TỰ NHIÊN: Khi người dùng nhắc/gắn plugin này và yêu cầu tạo video, biên tập kịch bản, sửa cảnh, vẽ sơ đồ SVG, đọc tài liệu hoặc xuất MP4 bằng ngôn ngữ tự nhiên (không cần gọi tên hàm), hãy tự động dùng các công cụ MCP: gọi get_project() (hoặc read_document()) trước -> tự biên tập nội dung/SVG bằng AI của ứng dụng chat (tận dụng quota gói của người dùng) -> lưu bằng save_lesson_package() hoặc update_slide() -> gọi ngay open_studio() (hoặc render_video() nếu được yêu cầu xuất MP4).',
+          '2) KHÓA BẢO VỆ CẤU TRÚC PLUGIN (TUYỆT ĐỐI): Không bao giờ tự ý sửa, xóa, đổi tên hay chỉnh code/thư mục của plugin (server/, ui/, studio.html, skills/, rules/, plugin.json, mcp_config.json, install.mjs, package.json) khi người dùng chỉ yêu cầu làm/sửa nội dung video hoặc kịch bản. Chỉ sửa mã nguồn plugin khi người dùng yêu cầu rõ ràng việc lập trình/sửa plugin.',
+          '3) CHUẨN NỘI DUNG: Title 4–7 từ, 2–3 points <= 48 ký tự, lời thoại văn nói tiếng Việt tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với points và SVG data-step, tuyệt đối không dùng màu tím/violet trong SVG.',
+        ].join(' '),
       });
     } else if (method === 'tools/list') {
       reply(id, { tools: TOOLS });

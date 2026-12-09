@@ -67,13 +67,15 @@ Khi người dùng dán link `https://github.com/elysion1906/tro-ly-video.git` v
 
 ## 📖 Hướng dẫn sử dụng nhanh
 
-### Cách 1: Nhắn trực tiếp cho AI trong Antigravity
-1. Mở **Antigravity**, gõ:
-   - `"Mở Trợ Lý Dựng Video giúp tôi"` → Giao diện Studio mở ra ở khung bên.
-   - Tải lên file `.pptx` / `.ppt` / `.docx` / `.pdf` trên Studio (hoặc thả file vào khung), rồi nhắn:
-     `"Hãy đọc tài liệu đang mở trong Trợ Lý Dựng Video, bỏ trang bìa/mục lục, biên tập thành Video Essay 8 cảnh 16:9 kèm sơ đồ SVG đồng bộ lời thoại rồi đẩy lên Studio."`
-2. Kiểm tra nhanh các cảnh trên Studio, bấm **🔊 Nghe cảnh** hoặc tinh chỉnh ngắt nhịp từng câu ngay trên **Timeline `A1`**.
-3. Chọn **Chuyển động Thông minh (`smart`)**, độ phân giải `720p` hoặc `1080p`, có thể test trước cảnh `1` rồi bấm **Xuất Video MP4**.
+### Cách 1: Nhắn tự nhiên trong khung chat (Tự hiểu & tận dụng trọn quota gói)
+Chỉ cần gắn/nhắc tên **Trợ Lý Dựng Video** và nói yêu cầu bình thường — AI tự động hiểu để gọi MCP chỉnh đúng nội dung dự án mà **không làm thay đổi cấu trúc mã nguồn plugin**:
+1. Mở Studio (thanh bên Antigravity hoặc trang web cục bộ), tải file `.pptx` / `.ppt` / `.docx` / `.pdf` lên.
+2. Nhắn tự nhiên trong khung chat **Antigravity / ChatGPT / Codex**, ví dụ:
+   - `"Mở Trợ Lý Dựng Video giúp tôi"`
+   - `"Dùng Trợ Lý Dựng Video đọc tài liệu đang mở, bỏ trang bìa và mục lục, biên tập thành Video Essay 8 cảnh 16:9 kèm sơ đồ SVG đồng bộ lời thoại rồi đẩy lên Studio."`
+   - `"Sửa lại lời thoại Cảnh 3 trong Trợ Lý Dựng Video cho tự nhiên hơn và vẽ lại sơ đồ dễ hiểu hơn."`
+3. Kiểm tra nhanh các cảnh trên Studio, bấm **🔊 Nghe cảnh** hoặc tinh chỉnh ngắt nhịp từng câu ngay trên **Timeline `A1`**.
+4. Chọn **Chuyển động Thông minh (`smart`)**, độ phân giải `720p` hoặc `1080p`, có thể test trước cảnh `1` rồi bấm **Xuất Video MP4**.
 
 ### Cách 2: Thao tác hoàn toàn bằng giao diện Studio
 - **Tab 01 · Dựng Video**: Nạp tài liệu, chỉnh tiêu đề/ý chính/lời thoại từng cảnh, chọn mẫu điện ảnh & tỷ lệ khung hình.
