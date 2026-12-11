@@ -129,6 +129,7 @@ const requiredFiles = [
   'skills/duyet-va-chinh-sua/SKILL.md',
   'skills/giong-doc-va-nhac/SKILL.md',
   'skills/xuat-video-mp4/SKILL.md',
+  'skills/phong-cach-toan-bo-lich-su/SKILL.md',
 ];
 
 const checkBase = dryRun ? __dirname : destDir;

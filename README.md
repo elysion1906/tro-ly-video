@@ -109,6 +109,7 @@ Dữ liệu làm việc được tự động tách gọn tại `~/.gemini/antig
 5. [`duyet-va-chinh-sua`](skills/duyet-va-chinh-sua/SKILL.md) — Rà soát chéo 5 tiêu chí trước khi lồng tiếng
 6. [`giong-doc-va-nhac`](skills/giong-doc-va-nhac/SKILL.md) — Thiết lập 5 chế độ giọng, Timeline `A1` & nhạc nền `-14 LUFS`
 7. [`xuat-video-mp4`](skills/xuat-video-mp4/SKILL.md) — Cấu hình phạm vi xuất, chế độ dựng & mã QR LAN
+8. [`phong-cach-toan-bo-lich-su`](skills/phong-cach-toan-bo-lich-su/SKILL.md) — Phong cách *Toàn Bộ Lịch Sử* (`paper_dossier`: giấy nhăn xám, bút dạ quang vàng `==...==`, thanh đỏ chạy ngang, dải trích dẫn kem & ảnh dán băng dính)
 
 ### 9 Công cụ MCP chính (`server/index.mjs`)
 `open_studio` · `get_project` · `read_document` · `list_templates` · `save_lesson_package` · `update_slide` · `import_real_voice` · `list_voices` · `render_video`

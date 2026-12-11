@@ -707,10 +707,12 @@ const html = `<!DOCTYPE html>
               <!-- TAB 2: GIAO DIỆN -->
               <div class="insp-pane" id="insp-style">
                 <button type="button" class="btn btn-sm btn-primary" id="btn-preset-documentary" title="Áp dụng ngay combo Giọng Lịch Sử Trầm + Nhạc Điện Ảnh 45% + Hiệu Ứng Khung Phim">🎬 Bật Chuẩn Phim Tài Liệu (Giọng + Nhạc + Hiệu Ứng)</button>
+                <button type="button" class="btn btn-sm btn-teal" id="btn-preset-tbls" title="Áp dụng trọn bộ phong cách Toàn Bộ Lịch Sử: giấy nhăn xám, bút dạ quang vàng, thanh đỏ, giọng lịch sử trầm & nhạc điện ảnh">📰 Bật Chuẩn Toàn Bộ Lịch Sử</button>
                 <div>
                   <label>Bộ màu &amp; Không gian liền mạch toàn video</label>
                   <select id="visual-theme-select">
                     <option value="none">Tự do theo từng mẫu (Đa sắc)</option>
+                    <option value="paper_dossier">📰 Toàn Bộ Lịch Sử (Giấy nhăn · Vàng · Đỏ)</option>
                     <option value="vox_editorial">NotebookLM / Vox Sáng Tinh Tế (Kem ấm)</option>
                     <option value="obsidian_pro">Tài Liệu Tối Hiện Đại (Obsidian)</option>
                     <option value="cinema_history">Lịch Sử Điện Ảnh Trầm Ấm</option>
@@ -972,6 +974,7 @@ const html = `<!DOCTYPE html>
           <label>2. Thể loại &amp; Phong cách</label>
           <div class="creator-genre-grid">
             <button type="button" class="creator-genre-btn active" data-cgenre="auto">Tự nhận diện</button>
+            <button type="button" class="creator-genre-btn" data-cgenre="toan_bo_lich_su">📰 Toàn Bộ Lịch Sử</button>
             <button type="button" class="creator-genre-btn" data-cgenre="history">Lịch Sử</button>
             <button type="button" class="creator-genre-btn" data-cgenre="promo">Giới Thiệu / Brand</button>
             <button type="button" class="creator-genre-btn" data-cgenre="review">Review Phim</button>

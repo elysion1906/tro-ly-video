@@ -468,6 +468,19 @@ function localRewriteProject(state, requestedCount = 0) {
 }
 
 const GENRE_PROFILES = {
+  toan_bo_lich_su: {
+    label: 'Toàn Bộ Lịch Sử (Giấy nhăn · Vàng · Đỏ)',
+    templates: ['paper-stat-callout', 'paper-monochrome-map', 'paper-quote-strip', 'paper-archival-photo'],
+    recommendedVoiceId: 'lich_su_tram',
+    recommendedBgm: 'cinematic_history',
+    defaultAspect: '16:9',
+    acts: [
+      { title: 'Điểm Khởi Đầu Bất Ngờ', pts: ['Con số hoặc mốc thời gian gây chú ý', 'Bối cảnh lịch sử cô đọng'], scriptPrefix: 'Mọi chuyện bắt đầu từ một quyết định tưởng như nhỏ bé, nhưng lại thay đổi cả cục diện.' },
+      { title: 'Bản Đồ Cục Diện', pts: ['Tương quan hai phe đối đầu', 'Bước ngoặt địa lý then chốt'], scriptPrefix: 'Hãy nhìn lên bản đồ để thấy rõ thế trận bị chia cắt ngay từ những ngày đầu tiên.' },
+      { title: 'Lời Nói Trong Tâm Bão', pts: ['Trích dẫn đắt giá của nhân vật', 'Sức ép thực tế ngoài mặt trận'], scriptPrefix: 'Giữa thời khắc căng thẳng nhất, chính người trong cuộc đã thốt lên một câu nói đi vào lịch sử.' },
+      { title: 'Cái Giá Phải Trả', pts: ['Con số thiệt hại biết nói', 'Dấu ấn còn mãi đến hôm nay'], scriptPrefix: 'Khi nhìn lại toàn bộ con số cuối cùng, ta mới thấy hết sức nặng thật sự của biến cố ấy.' },
+    ],
+  },
   history: {
     label: 'Lịch Sử / Kể Chuyện',
     templates: ['chapter-hook', 'illustrated-paper', 'timeline-chronicle', 'documentary-stage', 'svg-flowchart', 'split-compare', 'quote-cinema'],
@@ -745,7 +758,7 @@ export async function runInPluginAiDirector({ action, state, cfg, slideNumber = 
         mode: 'project',
         title: cloudPkg.title || state.title || 'Video mới',
         aspectRatio: targetAspect,
-        visualTheme: genreKey === 'history' ? 'cinema_history' : 'obsidian_pro',
+        visualTheme: genreKey === 'toan_bo_lich_su' ? 'paper_dossier' : (genreKey === 'history' ? 'cinema_history' : 'obsidian_pro'),
         subtitleStyle: targetAspect === '9:16' ? 'tiktok' : 'cinema',
         useTemplateOverride: false,
         recommendedVoiceId: profile.recommendedVoiceId,
@@ -779,7 +792,7 @@ export async function runInPluginAiDirector({ action, state, cfg, slideNumber = 
         mode: 'project',
         title: state.title || shortLabel(instruction, 50) || 'Video mới',
         aspectRatio: targetAspect,
-        visualTheme: genreKey === 'history' ? 'cinema_history' : 'obsidian_pro',
+        visualTheme: genreKey === 'toan_bo_lich_su' ? 'paper_dossier' : (genreKey === 'history' ? 'cinema_history' : 'obsidian_pro'),
         subtitleStyle: targetAspect === '9:16' ? 'tiktok' : 'cinema',
         useTemplateOverride: false,
         recommendedVoiceId: profile.recommendedVoiceId,
@@ -795,7 +808,7 @@ export async function runInPluginAiDirector({ action, state, cfg, slideNumber = 
       mode: 'project',
       title: builtPrompt.title,
       aspectRatio: targetAspect,
-      visualTheme: genreKey === 'history' ? 'cinema_history' : 'obsidian_pro',
+      visualTheme: genreKey === 'toan_bo_lich_su' ? 'paper_dossier' : (genreKey === 'history' ? 'cinema_history' : 'obsidian_pro'),
       subtitleStyle: targetAspect === '9:16' ? 'tiktok' : 'cinema',
       useTemplateOverride: false,
       recommendedVoiceId: profile.recommendedVoiceId,

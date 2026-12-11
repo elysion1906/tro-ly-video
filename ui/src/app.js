@@ -1639,20 +1639,28 @@ async function copyTextReliable(text) {
 function buildQuotaProjectPrompt({ mode = 'from_file_and_prompt', genre = 'auto', sceneCount = 8, aspectRatio = 'auto', instruction = '' } = {}) {
   const arText = aspectRatio && aspectRatio !== 'auto' ? aspectRatio : '16:9';
   const note = String(instruction || '').trim();
+  const isTbls = genre === 'toan_bo_lich_su' || (genre === 'auto' && state.visualTheme === 'paper_dossier');
+  const themeId = isTbls ? 'paper_dossier' : 'obsidian_pro';
   const baseLine = mode === 'from_prompt'
-    ? `Hãy dùng Trợ Lý Dựng Video tạo mới trọn bộ Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "obsidian_pro", subtitleStyle "cinema") theo yêu cầu: "${note}".`
+    ? `Hãy dùng Trợ Lý Dựng Video tạo mới trọn bộ Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "${themeId}", subtitleStyle "cinema") theo yêu cầu: "${note}".`
     : (mode === 'restyle_all'
-      ? `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc các cảnh hiện tại, giữ nguyên nội dung chính nhưng phối lại đa dạng mẫu điện ảnh, khung hình ${arText} và vẽ lại sơ đồ svgVisual trực quan (không dùng màu tím).`
-      : `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc toàn bộ tài liệu gốc đang mở, loại bỏ trang bìa/mục lục/tiêu đề lặp và biên tập thành Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "obsidian_pro", subtitleStyle "cinema")${note ? ` theo định hướng: "${note}"` : ''}.`);
-  const genreHint = genre && genre !== 'auto' ? ` Thể loại ưu tiên: ${genre}.` : '';
-  return `${baseLine}${genreHint} Yêu cầu: Title 4–7 từ, mỗi cảnh 2–3 ý cô đọng (<= 48 ký tự), lời thoại văn nói tiếng Việt tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với ý trên hình và svgVisual (dùng data-draw="1", data-step="0..2", cấm màu tím). Cuối cùng gọi save_lesson_package và open_studio (không sửa mã nguồn plugin).`;
+      ? `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc các cảnh hiện tại, giữ nguyên nội dung chính nhưng phối lại đa dạng mẫu điện ảnh, khung hình ${arText}, visualTheme "${themeId}" và vẽ lại sơ đồ svgVisual trực quan (không dùng màu tím).`
+      : `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc toàn bộ tài liệu gốc đang mở, loại bỏ trang bìa/mục lục/tiêu đề lặp và biên tập thành Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "${themeId}", subtitleStyle "cinema")${note ? ` theo định hướng: "${note}"` : ''}.`);
+  const styleSpec = isTbls
+    ? ' Áp dụng đúng skill phong-cach-toan-bo-lich-su: phối xen kẽ 4 mẫu "paper-stat-callout", "paper-monochrome-map", "paper-quote-strip", "paper-archival-photo"; dùng ==cụm từ== để tô bút dạ quang vàng; leftLabel là nhãn đen ngắn (2–4 từ); points[0] là thanh đỏ gây chú ý; points[1] là thẻ đen chốt ý; tối giản 5–12 từ trên hình; lời thoại văn nói tiếng Việt truyền cảm nhịp Dài – Ngắn – Điểm rơi khớp 1–1; SVG vẽ bằng màu mực đen #141517, đỏ #D44B3E, vàng #F5C518 (cấm màu tím).'
+    : `${genre && genre !== 'auto' ? ` Thể loại ưu tiên: ${genre}.` : ''} Yêu cầu: Title 4–7 từ, mỗi cảnh 2–3 ý cô đọng (<= 48 ký tự), lời thoại văn nói tiếng Việt tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với ý trên hình và svgVisual (dùng data-draw="1", data-step="0..2", cấm màu tím).`;
+  return `${baseLine}${styleSpec} Cuối cùng gọi save_lesson_package và open_studio (không sửa mã nguồn plugin).`;
 }
 
 function buildQuotaScenePrompt(slideNum, instruction = '') {
   const note = String(instruction || '').trim();
+  const isTbls = state.visualTheme === 'paper_dossier';
+  const tblsHint = isTbls
+    ? ' theo đúng skill phong-cach-toan-bo-lich-su (giấy nhăn xám, dùng ==cụm từ== tô vàng, leftLabel làm nhãn đen, points[0] làm thanh đỏ, points[1] làm thẻ đen chốt ý, mẫu paper-stat-callout/paper-monochrome-map/paper-quote-strip/paper-archival-photo)'
+    : '';
   const ask = note
-    ? `chỉnh sửa Cảnh ${slideNum} theo yêu cầu: "${note}"`
-    : `viết lại Cảnh ${slideNum} cho sắc gọn hơn (title 4–7 từ, 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên khớp 1–1 với ý trên hình) và vẽ sơ đồ svgVisual trực quan nếu phù hợp`;
+    ? `chỉnh sửa Cảnh ${slideNum}${tblsHint} theo yêu cầu: "${note}"`
+    : `viết lại Cảnh ${slideNum}${tblsHint} cho sắc gọn hơn (title 4–7 từ, 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên khớp 1–1 với ý trên hình) và vẽ sơ đồ svgVisual trực quan nếu phù hợp`;
   return `Hãy gọi get_project trong Trợ Lý Dựng Video, sau đó ${ask} (cấm màu tím trong SVG, không sửa mã nguồn plugin). Cuối cùng gọi update_slide với slide_number=${slideNum} và gọi open_studio.`;
 }
 
@@ -2707,6 +2715,49 @@ function bindEvents() {
         setStatus('Sẵn sàng', false);
         showAlert(err?.message || 'Không tạo được minh họa');
       }
+    };
+  }
+  if ($('btn-preset-tbls')) {
+    $('btn-preset-tbls').onclick = async () => {
+      const useGeminiActing = Boolean(state.config?.hasGeminiKey);
+      setStatus('Đang bật Chuẩn Toàn Bộ Lịch Sử (Giấy nhăn · Dạ quang vàng · Thanh đỏ · Giọng trầm)…', true);
+      await saveVoiceSettings(useGeminiActing ? {
+        provider: 'gemini_tts',
+        geminiVoice: 'Orus',
+        geminiStyle: 'history_cinema',
+        masteringPreset: 'cinema_warm',
+        paceMode: 'normal',
+        speed: 1.0,
+        bgmPreset: 'cinematic_history',
+        bgmVolume: 42,
+        subtitleStyle: 'cinema',
+      } : {
+        provider: 'edge_free',
+        freeVoiceId: 'lich_su_tram',
+        bgmPreset: 'cinematic_history',
+        bgmVolume: 42,
+        subtitleStyle: 'cinema',
+      });
+      const tplCycle = ['paper-stat-callout', 'paper-monochrome-map', 'paper-quote-strip', 'paper-archival-photo'];
+      state.scenes = (state.scenes || []).map((sc, idx) => {
+        if (sc.svgVisual) return { ...sc, template: 'paper-monochrome-map' };
+        if (sc.imagePath || sc.imageDataUrl) return { ...sc, template: 'paper-archival-photo' };
+        return { ...sc, template: tplCycle[idx % tplCycle.length] };
+      });
+      state.visualTheme = 'paper_dossier';
+      state.useTemplateOverride = false;
+      state.subtitleStyle = 'cinema';
+      state.showSubtitles = true;
+      await callTool('app_save_scenes', {
+        scenes: state.scenes,
+        visualTheme: 'paper_dossier',
+        useTemplateOverride: false,
+        subtitleStyle: 'cinema',
+        showSubtitles: true,
+      });
+      renderSceneEditor();
+      await renderCurrentSlideStage();
+      setStatus('✓ Đã bật Chuẩn Toàn Bộ Lịch Sử! Bấm 💬 Biên tập bằng Quota Gói để AI viết lại đúng văn phong nếu cần');
     };
   }
   if ($('btn-preset-documentary')) {
