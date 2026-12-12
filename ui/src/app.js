@@ -1705,7 +1705,7 @@ function buildQuotaProjectPrompt({ mode = 'from_file_and_prompt', genre = 'auto'
       ? `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc các cảnh hiện tại. Giữ nguyên lời thoại người dùng đã chỉnh nếu có, và TỰ DO SÁNG TÁC lại phần hình ảnh từng cảnh bằng HTML5/CSS3 + SVG chuyển động riêng (htmlSlide / svgVisual, dùng data-step="0..3" và data-draw="1", ${toneHint}, khung hình ${arText}, cấm màu tím) sao cho mỗi cảnh sinh động như motion graphics chuyên nghiệp mà KHÔNG bị gò bó vào mẫu cố định.${note ? ` Yêu cầu thêm: "${note}".` : ''}`
       : `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc toàn bộ tài liệu gốc đang mở, loại bỏ trang bìa/mục lục/tiêu đề lặp và biên tập thành Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "${themeId}", subtitleStyle "cinema")${note ? ` theo định hướng: "${note}"` : ''}.`);
   const styleSpec = isTbls
-    ? ' Áp dụng đúng phong cách Toàn Bộ Lịch Sử: tự thiết kế htmlSlide (hoặc phối 4 mẫu paper-*) nền giấy nhăn xám #E3E5E7, dùng ==cụm từ== tô bút dạ quang vàng #F5C518, thanh đỏ #D44B3E, ảnh tư liệu sinh động; tự chọn đa dạng cameraMove và emphasisMode, defaultTransition "auto"; lời thoại văn nói tiếng Việt truyền cảm nhịp Dài – Ngắn – Điểm rơi khớp 1–1; SVG vẽ bằng mực đen #141517, đỏ #D44B3E, vàng #F5C518 (cấm màu tím).'
+    ? ' Áp dụng đúng phong cách Toàn Bộ Lịch Sử (https://www.youtube.com/watch?v=5BtBn8F2i88&t=1349s): dùng visualTheme "paper_dossier" và ưu tiên mẫu "paper-story-sequence" (xen kẽ "paper-monochrome-map" khi cần bản đồ/sơ đồ mực đen-đỏ-vàng và "paper-archival-photo" khi có ảnh tư liệu). MỖI KHUNG CHỈ 5–10 TỪ ĐẮT GIÁ (75%+ nền giấy nhăn xám trống, tuyệt đối không nhồi nhiều hộp chữ lên 1 màn hình): title 3–6 từ có ==cụm từ== tô vàng #F5C518, leftLabel là nhãn đen 2–4 từ, points gồm 3 nhịp ngắn <= 36 ký tự (nhịp 1 thanh đỏ #D44B3E, nhịp 2 dải giấy kem hoặc ảnh Polaroid đen trắng dán băng dính, nhịp 3 câu hỏi/chốt ý); có thể gọi image-generator tạo 2–3 ảnh minh họa tư liệu đen trắng cho cảnh mở đầu/cao trào; lời thoại văn nói tiếng Việt truyền cảm nhịp Dài – Ngắn – Điểm rơi khớp 1–1 từng nhịp (cấm màu tím).'
     : ` Áp dụng trọn bộ Đạo Diễn AI Toàn Năng ngay từ đầu (không bắt người dùng chọn mẫu): (1) Mở đầu Hook 15s vào thẳng nghịch lý/vấn đề (không chào hỏi sáo rỗng), nối mạch bằng "nhưng/vì vậy"; (2) TỰ DO SÁNG TÁC mỗi cảnh bằng htmlSlide HTML5/CSS3 + SVG chuyển động (data-draw="1", data-step="0..3", ${toneHint}, KHÔNG lặp bố cục giữa các cảnh) và có thể gọi image-generator tạo ảnh minh họa điện ảnh cho các cảnh mở đầu/cao trào (gắn qua imagePath với template "broll-cinema" hoặc "screen-spotlight"); (3) Tự phối đa dạng cameraMove ("punch_in"/"push_in"/"pan_right"/"pull_out"/"dutch_tilt"), emphasisMode ("punch_zoom"/"spotlight"/"dim_focus"/"marker_highlight" với ==từ khóa== tô điểm rơi) và defaultTransition "auto"; (4) Title 4–7 từ, mỗi cảnh 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với hình (cấm màu tím).`;
   return `${baseLine}${styleSpec} Cuối cùng gọi save_lesson_package và open_studio (không sửa mã nguồn plugin).`;
 }
@@ -2897,11 +2897,10 @@ function bindEvents() {
         bgmVolume: 42,
         subtitleStyle: 'cinema',
       });
-      const tplCycle = ['paper-stat-callout', 'paper-monochrome-map', 'paper-quote-strip', 'paper-archival-photo'];
       state.scenes = (state.scenes || []).map((sc, idx) => {
         if (sc.svgVisual) return { ...sc, template: 'paper-monochrome-map' };
-        if (sc.imagePath || sc.imageDataUrl) return { ...sc, template: 'paper-archival-photo' };
-        return { ...sc, template: tplCycle[idx % tplCycle.length] };
+        if (sc.imagePath || sc.imageDataUrl) return { ...sc, template: idx % 2 === 0 ? 'paper-story-sequence' : 'paper-archival-photo' };
+        return { ...sc, template: 'paper-story-sequence' };
       });
       state.visualTheme = 'paper_dossier';
       state.useTemplateOverride = false;

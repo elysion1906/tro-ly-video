@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SERIF_STACK = "'Palatino Linotype','Book Antiqua','Cambria','Times New Roman',serif";
+const CONDENSED_STACK = "'Bahnschrift','Oswald','Arial Narrow','Segoe UI Black','Segoe UI',sans-serif";
+const PAPER_CRUMPLE_SVG_URI = `url("data:image/svg+xml;utf8,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='960' height='540' viewBox='0 0 960 540'><defs><linearGradient id='g1' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#FFFFFF' stop-opacity='0.35'/><stop offset='100%' stop-color='#B8BDC4' stop-opacity='0.22'/></linearGradient><linearGradient id='g2' x1='1' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#FFFFFF' stop-opacity='0.28'/><stop offset='100%' stop-color='#C5C9CF' stop-opacity='0.25'/></linearGradient></defs><polygon points='0,0 310,0 185,195 0,140' fill='url(%23g1)'/><polygon points='310,0 640,0 490,210 185,195' fill='url(%23g2)'/><polygon points='640,0 960,0 960,180 710,235 490,210' fill='url(%23g1)'/><polygon points='0,140 185,195 140,390 0,340' fill='url(%23g2)'/><polygon points='185,195 490,210 420,410 140,390' fill='url(%23g1)'/><polygon points='490,210 710,235 760,420 420,410' fill='url(%23g2)'/><polygon points='710,235 960,180 960,440 760,420' fill='url(%23g1)'/><polygon points='0,340 140,390 290,540 0,540' fill='url(%23g1)'/><polygon points='140,390 420,410 560,540 290,540' fill='url(%23g2)'/><polygon points='420,410 760,420 960,540 560,540' fill='url(%23g1)'/><polygon points='760,420 960,440 960,540' fill='url(%23g2)'/></svg>")}")`;
 
 export const ASPECT_RATIOS = {
   '16:9': { label: '16:9 Ngang · YouTube / Bài giảng', '720p': [1280, 720], '1080p': [1920, 1080], preview: [1280, 720], isPortrait: false },
@@ -36,6 +38,7 @@ export const TEMPLATE_CATALOG = [
   { id: 'affiliate-promo', name: 'Bán Hàng / Affiliate', tag: 'Sale · Chốt đơn nhanh', desc: 'Thẻ nổi bật ưu đãi, mũi tên chỉ điểm & nhịp chuyển nhanh kiểu Trạm AI.', colors: ['#0B0D10', '#F97316', '#10B981'] },
   { id: 'spatial-flow', name: 'Không Gian 3D (Spatial Flow)', tag: '3D · Công nghệ / Kiến trúc', desc: 'Lưới phối cảnh 3D chiều sâu, thẻ kính nổi & ánh sáng cyan hiện đại.', colors: ['#061018', '#06B6D4', '#14B8A6'] },
   { id: 'pixel-arcade', name: 'Phong Cách Pixel Retro', tag: 'Pixel · Game / Sáng tạo', desc: 'Khung viền pixel cổ điển sắc nét, thanh điểm số & nhịp retro cuốn hút.', colors: ['#0A110E', '#22C55E', '#F59E0B'] },
+  { id: 'paper-story-sequence', name: 'Chuỗi Cảnh Toàn Bộ Lịch Sử', tag: 'Toàn Bộ Lịch Sử · Đa nhịp', desc: 'Tự chuyển 2–3 khung tối giản nối tiếp trong 1 cảnh (Chữ lớn tô vàng → Dải giấy cắt / Ảnh dán băng dính → Chốt câu hỏi) trên nền giấy nhăn 3D.', colors: ['#E6E8EB', '#F5C518', '#D44B3E'] },
   { id: 'paper-stat-callout', name: 'Thẻ Số Liệu Bút Dạ Quang', tag: 'Toàn Bộ Lịch Sử · Số liệu', desc: 'Giấy nhăn xám, tiêu đề lớn tô bút dạ quang vàng #F5C518, thanh đỏ chạy ngang & thẻ ngữ cảnh đen.', colors: ['#E3E5E7', '#F5C518', '#D44B3E'] },
   { id: 'paper-quote-strip', name: 'Dải Giấy Trích Dẫn', tag: 'Toàn Bộ Lịch Sử · Trích dẫn', desc: 'Dải giấy kem cắt dán nghiêng nhẹ có bóng đổ, nhấn cụm từ vàng trên nền giấy xám.', colors: ['#E3E5E7', '#F4EFE6', '#141517'] },
   { id: 'paper-archival-photo', name: 'Ảnh Tư Liệu Dán Băng Dính', tag: 'Toàn Bộ Lịch Sử · Tư liệu', desc: 'Ảnh đen trắng viền Polaroid dán băng dính be hai góc kết hợp tiêu đề dạ quang vàng & thanh đỏ.', colors: ['#E3E5E7', '#141517', '#C8BEA8'] },
@@ -82,7 +85,7 @@ function imageToDataUrl(imagePath) {
 // Deterministic Cinema Motion Core v4 (Voice-Driven Spotlight + Keyword Highlight) shared by MP4 renderer and Side-Pane Monitor
 export const MOTION_CORE_JS = `
 (function(){
-  var POINT_SEL = '.card,.item,.node,.bar-row,.q-item,.ed-card,.kpi,.col .pt,.tl-item,.co,.chip,[data-step]';
+  var POINT_SEL = '.card,.item,.node,.bar-row,.q-item,.ed-card,.kpi,.col .pt,.tl-item,.co,.chip,[data-step],[data-shot]';
   var STOPWORDS = {
     va:1,cua:1,la:1,cac:1,mot:1,nhung:1,trong:1,cho:1,voi:1,de:1,duoc:1,nay:1,do:1,khi:1,nhu:1,
     tai:1,tu:1,den:1,ve:1,hay:1,se:1,da:1,dang:1,co:1,khong:1,bi:1,ma:1,thi:1,boi:1,vi:1,nen:1,
@@ -163,8 +166,9 @@ export const MOTION_CORE_JS = `
     var items = root.querySelectorAll(POINT_SEL);
     items.forEach(function(el, i){
       if (!el.hasAttribute('data-tt-reveal')) {
+        var shotAttr = el.getAttribute('data-shot');
         var stepAttr = el.getAttribute('data-step');
-        el.setAttribute('data-tt-reveal', stepAttr !== null ? stepAttr : String(i));
+        el.setAttribute('data-tt-reveal', shotAttr !== null ? shotAttr : (stepAttr !== null ? stepAttr : String(i)));
       }
       el.style.animation = 'none';
       el.style.opacity = '0';
@@ -248,8 +252,9 @@ export const MOTION_CORE_JS = `
       for (var q = 0; q < kws.length; q++) kwMap[kws[q]] = 1;
       var bestScore = 0;
       var bestIdx = -1;
+      var remainSteps = Math.max(0, maxIdx - s);
       var minStart = Math.max(starts[s - 1] + 0.45, 0.4);
-      var maxStart = Math.max(minStart, d - 0.6);
+      var maxStart = Math.max(minStart, d - 0.75 - remainSteps * Math.max(0.9, d * 0.16));
 
       if (flat.length && kws.length) {
         for (var wi = cursor; wi < flat.length; wi++) {
@@ -277,7 +282,8 @@ export const MOTION_CORE_JS = `
         }
       }
 
-      if (bestScore >= 1 && bestIdx >= 0) {
+      var expectedT = s * activeStep;
+      if (bestIdx >= 0 && (bestScore >= 2 || (bestScore === 1 && Math.abs(flat[bestIdx].start - expectedT) <= d * 0.28))) {
         var matchedT = Math.max(minStart, Math.min(maxStart, flat[bestIdx].start));
         starts[s] = Number(matchedT.toFixed(3));
         cursor = bestIdx + 1;
@@ -423,8 +429,28 @@ export const MOTION_CORE_JS = `
         var isDone = count > 1 && i < maxIdx && exitP >= 0.98;
         var active = hl >= 0.45;
 
+        var isShot = el.hasAttribute('data-shot');
         var isPaperCard = el.getAttribute('data-paper-card') === '1';
-        if (isPaperCard) {
+        if (isShot) {
+          var shIn = i === 0 ? expoOut(Math.max(0.04, t / 0.34)) : expoOut((t - (st - 0.04)) / 0.36);
+          var shOut = (count > 1 && i < maxIdx) ? easeInOut((t - (nx - 0.16)) / 0.24) : 0;
+          var shVis = clamp(shIn * (1 - shOut));
+          var shBlur = ((1 - shIn) * 8 + shOut * 8).toFixed(2);
+          var shScale = (1 + 0.032 * (1 - shIn) - 0.022 * shOut).toFixed(4);
+          el.style.opacity = shVis.toFixed(3);
+          el.style.transform = 'scale(' + shScale + ')';
+          el.style.filter = Number(shBlur) > 0.15 ? ('blur(' + shBlur + 'px)') : 'none';
+          el.style.zIndex = shVis > 0.4 ? '6' : '1';
+          el.querySelectorAll('.tb-mark').forEach(function(mk){
+            var mp = expoOut((t - Math.max(0.08, st + 0.10)) / 0.44);
+            mk.style.backgroundSize = (mp * 100).toFixed(1) + '% 100%';
+          });
+          el.querySelectorAll('[data-wipe="1"]').forEach(function(wEl){
+            var wp = expoOut((t - Math.max(0.22, st + 0.28)) / 0.40);
+            wEl.style.clipPath = 'inset(0 ' + ((1 - wp) * 100).toFixed(1) + '% 0 0)';
+            wEl.style.opacity = clamp(wp * 1.3).toFixed(3);
+          });
+        } else if (isPaperCard) {
           var pOp = count > 1 ? clamp(enterP) : easeOut((t - 0.08) / 0.35);
           var pTy = 12 * (1 - pOp);
           el.style.opacity = pOp.toFixed(3);
@@ -582,6 +608,7 @@ body.tt-light-theme .tt-sub-scrim{display:none!important}
 body.tt-light-theme .tt-sub-pill{background:rgba(15,23,42,0.92)!important;color:#E2E8F0!important;padding:7px 20px!important;border-radius:10px!important;text-shadow:none!important;box-shadow:0 8px 24px rgba(15,23,42,0.22)!important}
 body.tt-light-theme .tt-sub-w.spoken{color:#FFFFFF!important}
 body.tt-light-theme .tt-sub-w.active{color:#FACC15!important}
+body.tb-paper .tt-sub-pill{background:rgba(24,25,28,0.88)!important;color:#F8FAFC!important;padding:6px 15px!important;border-radius:4px!important;font-size:${isPortrait ? '22px' : '21px'}!important;box-shadow:0 4px 14px rgba(0,0,0,0.18)!important}
 `;
 }
 
@@ -762,14 +789,14 @@ function formatMarkerHeadline(rawText) {
 }
 
 const PAPER_CANVAS_CSS = `
-body.tb-paper{background-color:#E3E5E7;background-image:linear-gradient(135deg,rgba(255,255,255,.38) 0%,rgba(195,199,204,.22) 38%,rgba(255,255,255,.28) 65%,rgba(170,175,182,.26) 100%),radial-gradient(circle at 18% 22%,rgba(255,255,255,.45) 0%,transparent 52%),radial-gradient(circle at 82% 78%,rgba(160,165,172,.28) 0%,transparent 56%);color:#141517;font-family:'Segoe UI','Arial',sans-serif}
-.tb-paper .tt-watermark{color:rgba(20,21,23,.04)}
+body.tb-paper{background-color:#E6E8EB;background-image:${PAPER_CRUMPLE_SVG_URI};background-size:cover;background-position:center;color:#141517;font-family:${CONDENSED_STACK}}
+.tb-paper .tt-watermark{color:rgba(20,21,23,.035)}
 .tb-paper .tt-glow{display:none}
-.tb-paper .tt-vignette{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 64%,rgba(20,21,23,.16) 100%)}
-.tb-badge{display:inline-block;background:#141517;color:#FFFFFF;font-size:16px;font-weight:800;letter-spacing:3px;text-transform:uppercase;padding:8px 20px;border-radius:2px;box-shadow:0 6px 16px rgba(0,0,0,.14)}
-.tb-red-bar{display:inline-block;background:#D44B3E;color:#FFFFFF;font-size:21px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;padding:9px 24px;border-radius:2px;box-shadow:0 6px 16px rgba(212,75,62,.24)}
+.tb-paper .tt-vignette{background:radial-gradient(ellipse at center,rgba(0,0,0,0) 64%,rgba(20,21,23,.14) 100%)}
+.tb-badge{display:inline-block;background:#141517;color:#FFFFFF;font-family:${CONDENSED_STACK};font-size:17px;font-weight:800;letter-spacing:2.8px;text-transform:uppercase;padding:7px 20px;border-radius:2px;box-shadow:0 6px 16px rgba(0,0,0,.14)}
+.tb-red-bar{display:inline-block;background:#D44B3E;color:#FFFFFF;font-family:${CONDENSED_STACK};font-size:22px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;padding:8px 24px;border-radius:2px;box-shadow:0 6px 16px rgba(212,75,62,.24)}
 .tb-mark{display:inline-block;padding:0 12px;margin:0 2px;background-image:linear-gradient(90deg,#F5C518,#F5C518);background-repeat:no-repeat;background-position:left center;background-size:100% 100%;border-radius:3px;color:#111214;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.tb-tape{position:absolute;width:86px;height:24px;background:rgba(204,193,168,.78);border-left:1px dashed rgba(120,110,90,.35);border-right:1px dashed rgba(120,110,90,.35);box-shadow:0 2px 6px rgba(0,0,0,.12);z-index:4}
+.tb-tape{position:absolute;width:86px;height:24px;background:rgba(204,193,168,.80);border-left:1px dashed rgba(120,110,90,.35);border-right:1px dashed rgba(120,110,90,.35);box-shadow:0 2px 6px rgba(0,0,0,.12);z-index:4}
 `;
 
 export function buildTemplateSlideHtml(scene, total, templateId = 'documentary-stage', aspectRatio = '16:9', projectTitle = '', opts = {}) {
@@ -1013,6 +1040,75 @@ h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.16
 <div class="rm-wrap">
   <svg class="rm-line" viewBox="0 0 900 8" preserveAspectRatio="none"><line x1="0" y1="4" x2="900" y2="4" stroke="#38BDF8" stroke-width="4" stroke-dasharray="10 8" data-draw="1"/></svg>
   ${nodes}
+</div>`;
+  } else if (tid === 'paper-story-sequence') {
+    const ctxTag = esc((scene.leftLabel || `CHƯƠNG ${String(num).padStart(2, '0')}` || projectTitle || 'HỒ SƠ').slice(0, 34));
+    const endTag = esc((scene.rightLabel || projectTitle || 'TOÀN BỘ TƯ LIỆU').slice(0, 36));
+    const shot0Head = formatMarkerHeadline(scene.title || 'SỰ KIỆN TRỌNG TÂM');
+    const beat0 = rawPts[0] ? esc(rawPts[0]).toUpperCase() : '';
+    const beat1Raw = rawPts[1] || rawPts[0] || scene.title || '';
+    const beat2Raw = rawPts[2] || '';
+    const hSz0 = portrait ? '54px' : '78px';
+    const hSz2 = portrait ? '44px' : '60px';
+
+    let shot1Html = '';
+    if (sceneImgUrl) {
+      shot1Html = `
+        <div class="tb-shot" data-shot="1">
+          <div class="tb-polaroid">
+            <div class="tb-tape" style="top:-12px;left:22px;transform:rotate(-26deg)"></div>
+            <div class="tb-tape" style="bottom:-12px;right:22px;transform:rotate(-22deg)"></div>
+            <div class="tb-photo-in"><img class="tt-kb-img" src="${sceneImgUrl}" style="width:100%;height:100%;object-fit:cover;filter:grayscale(100%) contrast(1.18) sepia(.10)" /></div>
+          </div>
+          ${beat1Raw ? `<div class="tb-badge" data-wipe="1" style="margin-top:16px;font-size:16px;letter-spacing:2px">${esc(beat1Raw).toUpperCase()}</div>` : ''}
+        </div>`;
+    } else if (customSvg) {
+      shot1Html = `
+        <div class="tb-shot" data-shot="1">
+          <div class="tb-svg-stage" data-svg-stage="1">${customSvg}</div>
+          ${beat1Raw ? `<div class="tb-badge" data-wipe="1" style="margin-top:14px;font-size:15px;letter-spacing:2px">${esc(beat1Raw).toUpperCase()}</div>` : ''}
+        </div>`;
+    } else {
+      shot1Html = `
+        <div class="tb-shot" data-shot="1">
+          <div class="tb-strip-top">${ctxTag}</div>
+          <div class="tb-strip-main">
+            <div class="tb-tape" style="top:-11px;left:18px;transform:rotate(-16deg)"></div>
+            <div class="tb-tape" style="bottom:-11px;right:18px;transform:rotate(-14deg)"></div>
+            <div class="tb-qtxt">${formatMarkerHeadline(beat1Raw)}</div>
+          </div>
+        </div>`;
+    }
+
+    const shot2Html = beat2Raw ? `
+      <div class="tb-shot" data-shot="2">
+        <div class="tb-h2">${formatMarkerHeadline(beat2Raw)}</div>
+        <div class="tb-badge" data-wipe="1" style="font-size:16px;letter-spacing:2.4px">${endTag}</div>
+      </div>` : '';
+
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}${PAPER_CANVAS_CSS}
+body{width:100vw;height:100vh;overflow:hidden;position:relative}
+.tb-stage{position:relative;width:100%;height:100%}
+.tb-shot{position:absolute;inset:0;padding:${pad};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+.tb-h1{font-family:${CONDENSED_STACK};font-size:${hSz0};font-weight:900;line-height:1.06;letter-spacing:-0.015em;text-transform:uppercase;color:#111214;max-width:1100px}
+.tb-h2{font-family:${CONDENSED_STACK};font-size:${hSz2};font-weight:900;line-height:1.10;letter-spacing:-0.01em;text-transform:uppercase;color:#111214;max-width:1040px}
+.tb-strip-top{background:#F4EFE6;border:1px solid rgba(20,21,23,.14);padding:10px 26px;font-family:${CONDENSED_STACK};font-size:21px;font-weight:800;letter-spacing:2.4px;text-transform:uppercase;color:#141517;box-shadow:0 8px 20px rgba(0,0,0,.11)}
+.tb-strip-main{position:relative;background:#F4EFE6;border:1px solid rgba(20,21,23,.14);padding:${portrait ? '24px 26px' : '30px 46px'};max-width:960px;transform:rotate(-0.9deg);box-shadow:0 18px 36px rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.08)}
+.tb-qtxt{font-family:${CONDENSED_STACK};font-size:${portrait ? '34px' : '46px'};font-weight:900;line-height:1.14;text-transform:uppercase;color:#141517}
+.tb-polaroid{position:relative;background:#FAF8F4;padding:12px 12px 26px 12px;border:1px solid rgba(20,21,23,.14);box-shadow:0 20px 44px rgba(0,0,0,.22);transform:rotate(-1.8deg);width:${portrait ? '84%' : '560px'};height:${portrait ? '280px' : '370px'};overflow:visible}
+.tb-photo-in{width:100%;height:100%;overflow:hidden;background:#18191B}
+.tb-svg-stage{width:${portrait ? '92%' : '720px'};height:${portrait ? '280px' : '380px'};background:#F4F5F6;border:2px solid #141517;padding:14px;box-shadow:0 14px 30px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center}
+.tb-svg-stage svg{width:100%;height:100%}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="tb-stage">
+  <div class="tb-shot" data-shot="0">
+    <div class="tb-badge">${ctxTag}</div>
+    <div class="tb-h1">${shot0Head}</div>
+    ${beat0 ? `<div class="tb-red-bar" data-wipe="1">${beat0}</div>` : ''}
+  </div>
+  ${shot1Html}
+  ${shot2Html}
 </div>`;
   } else if (tid === 'paper-stat-callout') {
     const ctxTag = esc((scene.leftLabel || projectTitle || 'HỒ SƠ TƯ LIỆU').slice(0, 34));
@@ -1497,7 +1593,7 @@ h1,.pt,.sub-hook,.q-text,.hk-t,.new-v,.vb-txt,.cm-b,.rm-txt,.ntxt,.q-item,.sub,.
     themeCss = `body{background:radial-gradient(circle at 30% 22%,#24180F 0%,#0E0A07 78%)!important;color:#FEF3C7!important}h1,.pt,.sub-hook{color:#FFFBEB!important}.tag,.idx,.sp-n,.rv-badge{color:#F59E0B!important}.card,.rv-card,.af-item,.sp-card,.co,.tl-card,.node,.svg-box{background:rgba(24,17,11,.86)!important;border-color:rgba(217,119,6,.32)!important;border-left-color:#D97706!important}.tt-glow{background:radial-gradient(circle,rgba(217,119,6,.13) 0%,rgba(185,28,28,.06) 45%,transparent 72%)!important}`;
   } else if (vt === 'paper_dossier') {
     themeCss = `
-body{background-color:#E3E5E7!important;background-image:linear-gradient(135deg,rgba(255,255,255,.38) 0%,rgba(195,199,204,.22) 38%,rgba(255,255,255,.28) 65%,rgba(170,175,182,.26) 100%)!important;color:#141517!important}
+body{background-color:#E6E8EB!important;background-image:${PAPER_CRUMPLE_SVG_URI}!important;background-size:cover!important;color:#141517!important}
 .tt-glow,.tt-vignette,.tt-mote{display:none!important}
 .tt-bg-photo{opacity:.10!important}
 .tt-watermark{color:rgba(20,21,23,.05)!important}
