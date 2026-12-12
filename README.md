@@ -110,6 +110,7 @@ Dữ liệu làm việc được tự động tách gọn tại `~/.gemini/antig
 6. [`giong-doc-va-nhac`](skills/giong-doc-va-nhac/SKILL.md) — Thiết lập 5 chế độ giọng, Timeline `A1` & nhạc nền `-14 LUFS`
 7. [`xuat-video-mp4`](skills/xuat-video-mp4/SKILL.md) — Cấu hình phạm vi xuất, chế độ dựng & mã QR LAN
 8. [`phong-cach-toan-bo-lich-su`](skills/phong-cach-toan-bo-lich-su/SKILL.md) — Phong cách *Toàn Bộ Lịch Sử* (`paper_dossier`: giấy nhăn xám, bút dạ quang vàng `==...==`, thanh đỏ chạy ngang, dải trích dẫn kem & ảnh dán băng dính)
+9. [`kich-ban-giu-chan-youtube`](skills/kich-ban-giu-chan-youtube/SKILL.md) — Kịch bản giữ chân YouTube (Hook 15s vào thẳng vấn đề, 5 Shot Kinds động `strike-replace`, `versus-bars`, `metric-gauge`, `chat-mockup`, `step-roadmap` & chuyển động mượt `expoOut`)
 
 ### 9 Công cụ MCP chính (`server/index.mjs`)
 `open_studio` · `get_project` · `read_document` · `list_templates` · `save_lesson_package` · `update_slide` · `import_real_voice` · `list_voices` · `render_video`

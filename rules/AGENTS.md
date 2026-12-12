@@ -10,6 +10,7 @@ Khi người dùng yêu cầu mở giao diện **Trợ Lý Dựng Video**, biế
 6. `giong-doc-va-nhac` — Thiết lập 5 chế độ giọng đọc (gồm Giọng Diễn Xuất AI `gemini_tts`), chỉnh nhấn câu trên Timeline `A1`, khóa đồng bộ 1 giọng và nhạc nền `-14 LUFS` với âm lượng `0–100%`.
 7. `xuat-video-mp4` — Cấu hình độ phân giải, phụ đề, thư mục lưu và xuất MP4 + QR chia sẻ LAN.
 8. `phong-cach-toan-bo-lich-su` — Bộ quy chuẩn dựng video phong cách *Toàn Bộ Lịch Sử* (`visualTheme: "paper_dossier"`, 4 mẫu `paper-*`, giấy nhăn xám, bút dạ quang vàng `==...==`, thanh đỏ chạy ngang & ảnh tư liệu dán băng dính).
+9. `kich-ban-giu-chan-youtube` — Kịch bản giữ chân YouTube (Hook 15s không chào hỏi sáo rỗng, nối bằng "nhưng/vì vậy", 5 Shot Kinds động `strike-replace`, `versus-bars`, `metric-gauge`, `chat-mockup`, `step-roadmap`, không lặp mẫu 2 cảnh liền).
 
 ## Nguyên tắc bắt buộc
 0. **Tự hiểu yêu cầu tự nhiên & Khóa bảo vệ cấu trúc plugin**: Khi người dùng gắn/nhắc tên plugin **Trợ Lý Dựng Video** và yêu cầu làm hoặc sửa video/kịch bản/cảnh/SVG bằng ngôn ngữ tự nhiên (không cần gõ tên hàm MCP), hãy tự động đọc bằng `get_project()`, biên tập bằng AI của khung chat (tận dụng quota gói), lưu qua `save_lesson_package()`/`update_slide()` và gọi `open_studio()`. **Tuyệt đối không** sửa, xóa, đổi tên hay đụng vào tệp mã nguồn hoặc cấu trúc thư mục của plugin (`server/`, `ui/`, `studio.html`, `skills/`, `rules/`, `plugin.json`, `mcp_config.json`) trong các yêu cầu dựng/chỉnh nội dung video.

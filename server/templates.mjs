@@ -40,6 +40,11 @@ export const TEMPLATE_CATALOG = [
   { id: 'paper-quote-strip', name: 'Dải Giấy Trích Dẫn', tag: 'Toàn Bộ Lịch Sử · Trích dẫn', desc: 'Dải giấy kem cắt dán nghiêng nhẹ có bóng đổ, nhấn cụm từ vàng trên nền giấy xám.', colors: ['#E3E5E7', '#F4EFE6', '#141517'] },
   { id: 'paper-archival-photo', name: 'Ảnh Tư Liệu Dán Băng Dính', tag: 'Toàn Bộ Lịch Sử · Tư liệu', desc: 'Ảnh đen trắng viền Polaroid dán băng dính be hai góc kết hợp tiêu đề dạ quang vàng & thanh đỏ.', colors: ['#E3E5E7', '#141517', '#C8BEA8'] },
   { id: 'paper-monochrome-map', name: 'Bản Đồ Giấy Tương Phản Cao', tag: 'Toàn Bộ Lịch Sử · Bản đồ', desc: 'Bản đồ/sơ đồ mực đen – đỏ – vàng sắc nét trên nền giấy tài liệu kèm nhãn đen phía trên.', colors: ['#ECEEEF', '#141517', '#D44B3E'] },
+  { id: 'strike-replace', name: 'Gạch Bỏ & Sự Thật Mới', tag: 'Hook · Đối lập tư duy', desc: 'Gạch ngang niềm tin cũ bằng nét đỏ động và bật nổi sự thật mới sắc nét.', colors: ['#0B0F17', '#EF4444', '#F59E0B'] },
+  { id: 'versus-bars', name: 'Cột So Sánh Tương Quan', tag: 'Số liệu · So sánh 2 cột', desc: 'Hai thanh dữ liệu đối chiếu trực quan tăng tiến theo nhịp lời nói.', colors: ['#081018', '#14B8A6', '#F97316'] },
+  { id: 'metric-gauge', name: 'Đồng Hồ Đo Chỉ Số', tag: 'Đánh giá · Điểm rơi', desc: 'Kim đồng hồ bán nguyệt quét mượt vào vùng trọng tâm theo câu chốt.', colors: ['#0A1018', '#F59E0B', '#14B8A6'] },
+  { id: 'chat-mockup', name: 'Mô Phỏng Khung Chat AI', tag: 'Hướng dẫn · Demo AI', desc: 'Cửa sổ hội thoại hiện đại hiển thị câu lệnh và kết quả từng nhịp.', colors: ['#0B101B', '#38BDF8', '#14B8A6'] },
+  { id: 'step-roadmap', name: 'Lộ Trình Các Chặng', tag: 'Tiến trình · Roadmap', desc: 'Đường nối nét đứt vẽ tiến tới từng chặng kèm dấu tick hoàn thành.', colors: ['#0B111A', '#F97316', '#10B981'] },
 ];
 
 const TEMPLATE_ALIASES = {
@@ -83,6 +88,7 @@ export const MOTION_CORE_JS = `
   };
   function clamp(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
   function easeOut(v){ return 1 - Math.pow(1 - clamp(v), 3); }
+  function expoOut(v){ v = clamp(v); return v === 1 ? 1 : 1 - Math.pow(2, -10 * v); }
   function easeInOut(v){ v = clamp(v); return v < 0.5 ? 2*v*v : 1 - Math.pow(-2*v + 2, 2) / 2; }
   function normVi(s){
     try {
@@ -320,9 +326,10 @@ export const MOTION_CORE_JS = `
       wm.style.transform = 'translateX(' + (-18 * p).toFixed(2) + 'px)';
     }
     root.querySelectorAll('.tt-mask-reveal').forEach(function(el){
-      var e = easeOut(Math.max(0.08, t / 0.45));
-      el.style.clipPath = 'inset(0 ' + ((1 - e) * 100).toFixed(1) + '% 0 0)';
-      el.style.opacity = Math.min(1, e * 1.4).toFixed(3);
+      var e = expoOut(Math.max(0.05, t / 0.38));
+      var blurPx = (6 * (1 - e)).toFixed(2);
+      el.style.filter = e < 0.99 ? ('blur(' + blurPx + 'px)') : 'none';
+      el.style.opacity = clamp(e * 1.15).toFixed(3);
     });
     var items = root.querySelectorAll('[data-tt-reveal]');
     var maxIdx = 0;
@@ -358,8 +365,8 @@ export const MOTION_CORE_JS = `
         var st = Number(stepStarts[i] || 0);
         var nx = i < maxIdx ? Number(stepStarts[i + 1] || d) : d + 99;
         var isSvg = isSvgNode(el);
-        var enterP = count > 1 ? easeOut((t - (st - 0.10)) / 0.58) : easeOut((t - 0.12) / 0.50);
-        var exitP = (count > 1 && i < maxIdx) ? easeInOut((t - (nx - 0.08)) / 0.52) : 0;
+        var enterP = count > 1 ? expoOut((t - (st - 0.08)) / 0.54) : expoOut((t - 0.10) / 0.46);
+        var exitP = (count > 1 && i < maxIdx) ? easeInOut((t - (nx - 0.08)) / 0.48) : 0;
         var hl = count > 1 ? clamp(enterP * (1 - exitP)) : enterP;
         var isUpcoming = count > 1 && enterP < 0.02;
         var isDone = count > 1 && i < maxIdx && exitP >= 0.98;
@@ -383,9 +390,8 @@ export const MOTION_CORE_JS = `
           var baseUpOp = isSvg ? 0.24 : 0.34;
           var baseDoneOp = isSvg ? 0.72 : 0.62;
           var op = baseUpOp + (1 - baseUpOp) * enterP - (1 - baseDoneOp) * exitP;
-          var ty = isSvg ? 0 : (8 * (1 - enterP) - 2.2 * hl);
-          var breath = hl > 0.25 ? (0.003 * Math.sin(Math.max(0, t - st) * 2.2) * hl) : 0;
-          var sc = (0.978 + (1 - 0.978) * enterP) + (isSvg ? 0.036 : 0.024) * hl - (isSvg ? 0.008 : 0.008) * exitP + breath;
+          var ty = isSvg ? 0 : (8 * (1 - enterP) - 2.0 * hl);
+          var sc = (0.980 + (1 - 0.980) * enterP) + (isSvg ? 0.032 : 0.022) * hl - (isSvg ? 0.008 : 0.008) * exitP;
 
           el.style.opacity = clamp(op).toFixed(3);
           el.style.transform = isSvg
@@ -425,9 +431,20 @@ export const MOTION_CORE_JS = `
         el.classList.toggle('tt-done', isDone);
 
         var fill = el.querySelector('.bar-fill');
-        if (fill) fill.style.transform = 'scaleX(' + easeOut((t - Math.max(0.15, st - 0.1)) / 0.72).toFixed(3) + ')';
+        if (fill) fill.style.transform = 'scaleX(' + expoOut((t - Math.max(0.12, st - 0.06)) / 0.68).toFixed(3) + ')';
       });
     }
+    root.querySelectorAll('[data-needle]').forEach(function(el){
+      var targetAng = Number(el.getAttribute('data-angle') || 54);
+      var trig = stepStarts.length > 1 ? Number(stepStarts[1] || d * 0.35) : 0.4;
+      var np = expoOut((t - Math.max(0.15, trig - 0.12)) / 0.85);
+      var ang = -72 + (targetAng + 72) * np;
+      el.style.transform = 'rotate(' + ang.toFixed(2) + 'deg)';
+    });
+    root.querySelectorAll('[data-strike]').forEach(function(el){
+      var sp = expoOut((t - 0.35) / 0.45);
+      el.style.clipPath = 'inset(0 ' + ((1 - sp) * 100).toFixed(1) + '% 0 0)';
+    });
     root.querySelectorAll('[data-wave-bar]').forEach(function(el, idx){
       var amp = 0.42 + 0.58 * Math.abs(Math.sin(t * 4.4 + idx * 0.52));
       el.style.transform = 'scaleY(' + amp.toFixed(3) + ')';
@@ -708,7 +725,139 @@ body{position:relative}
   const motesHtml = `<div class="tt-motes">${[[14,72],[29,34],[48,80],[66,26],[82,64],[91,42]].map(([lx,ty],mi) => `<div class="tt-mote" data-mote="${mi}" style="left:${lx}%;top:${ty}%;width:${3 + (mi % 3)}px;height:${3 + (mi % 3)}px"></div>`).join('')}</div>`;
   let bodyHtml = '';
 
-  if (tid === 'paper-stat-callout') {
+  if (tid === 'strike-replace') {
+    const oldIdea = pts[0] || 'Cách nghĩ cũ chưa hiệu quả';
+    const newTruth = pts[1] || title;
+    const kicker = pts[2] || '';
+    const ctxLbl = esc((scene.leftLabel || proj).slice(0, 34));
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:radial-gradient(circle at 30% 25%,#1B1214 0%,#080A0F 74%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:22px}
+.top-tag{align-self:flex-start;font-size:12px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#F97316;border-bottom:2px solid #F97316;padding-bottom:4px}
+.old-box{position:relative;display:inline-flex;align-items:center;align-self:flex-start;padding:12px 18px;border-radius:10px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);font-size:${portrait ? '24px' : '30px'};font-weight:700;color:#94A3B8}
+.strike-line{position:absolute;left:-6px;right:-6px;top:50%;height:5px;background:#EF4444;border-radius:4px;transform:translateY(-50%) rotate(-1.2deg);box-shadow:0 0 12px rgba(239,68,68,.55)}
+.new-box{background:rgba(20,25,36,.92);border:1.5px solid rgba(245,158,11,.5);border-left:6px solid #F59E0B;border-radius:0 14px 14px 0;padding:20px 24px}
+.new-k{font-size:11.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#FBBF24;margin-bottom:6px}
+.new-v{font-family:${SERIF_STACK};font-size:${portrait ? '32px' : '42px'};font-weight:700;line-height:1.18;color:#FFFBEB}
+.kick{font-size:${ptSz};font-weight:600;color:#CBD5E1;padding:12px 16px;background:rgba(20,184,166,.1);border-left:4px solid #14B8A6;border-radius:0 10px 10px 0}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="top-tag">${ctxLbl}</div>
+<div class="old-box" data-step="0">${oldIdea}<div class="strike-line" data-strike="1"></div></div>
+<div class="new-box" data-step="1"><div class="new-k">THỰC TẾ CỐT LÕI</div><div class="new-v">${newTruth}</div></div>
+${kicker ? `<div class="kick" data-step="2">${kicker}</div>` : ''}`;
+  } else if (tid === 'versus-bars') {
+    const pA = pts[0] || 'Phương án A';
+    const pB = pts[1] || 'Phương án B';
+    const verdict = pts[2] || '';
+    const mA = rawPts[0]?.match(/(\d+(?:[.,]\d+)?)/);
+    const mB = rawPts[1]?.match(/(\d+(?:[.,]\d+)?)/);
+    const vA = mA ? Number(mA[1].replace(',', '.')) : 28;
+    const vB = mB ? Number(mB[1].replace(',', '.')) : 86;
+    const maxV = Math.max(1, vA, vB);
+    const wA = Math.max(14, Math.min(100, Math.round((vA / maxV) * 100)));
+    const wB = Math.max(14, Math.min(100, Math.round((vB / maxV) * 100)));
+    const lblA = esc(scene.leftLabel || 'TRƯỚC / CÁCH CŨ');
+    const lblB = esc(scene.rightLabel || 'SAU / CÁCH MỚI');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:linear-gradient(150deg,#081018 0%,#0C1624 100%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:18px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:12.5px;font-weight:800;color:#14B8A6;letter-spacing:1.3px;text-transform:uppercase}
+h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.16}
+.vb-list{display:flex;flex-direction:column;gap:16px}
+.bar-row{background:rgba(15,23,42,.85);border:1px solid #1E3A5F;border-radius:14px;padding:16px 20px}
+.vb-lbl{font-size:11.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;margin-bottom:6px}
+.vb-txt{font-size:${ptSz};font-weight:700;margin-bottom:10px;color:#F1F5F9}
+.bar-track{height:16px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px}
+.vb-verdict{background:rgba(249,115,22,.12);border-left:4px solid #F97316;border-radius:0 10px 10px 0;padding:12px 16px;font-size:${portrait ? '18px' : '19px'};font-weight:700;color:#FDE68A}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="top"><span class="tag">SO SÁNH TRỰC QUAN · ${proj}</span><span style="font-size:12.5px;color:#94A3B8">${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="vb-list">
+  <div class="bar-row" data-step="0"><div class="vb-lbl" style="color:#94A3B8">${lblA}</div><div class="vb-txt">${pA}</div><div class="bar-track"><div class="bar-fill" style="width:${wA}%;background:#64748B"></div></div></div>
+  <div class="bar-row" data-step="1"><div class="vb-lbl" style="color:#2DD4BF">${lblB}</div><div class="vb-txt">${pB}</div><div class="bar-track"><div class="bar-fill" style="width:${wB}%;background:linear-gradient(90deg,#14B8A6,#F59E0B)"></div></div></div>
+</div>
+${verdict ? `<div class="vb-verdict" data-step="2">${verdict}</div>` : ''}`;
+  } else if (tid === 'metric-gauge') {
+    const cards = pts.slice(0, 3).map((p, i) => `<div class="mg-item" data-step="${i}"><span class="mg-n">0${i + 1}</span><span>${p}</span></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:radial-gradient(circle at 50% 25%,#141E2B 0%,#080B10 74%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:16px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:12.5px;font-weight:800;color:#F59E0B;letter-spacing:1.3px;text-transform:uppercase}
+h1{font-family:${SERIF_STACK};font-size:${portrait ? '32px' : '40px'};font-weight:700;line-height:1.16;text-align:center}
+.mg-stage{display:grid;grid-template-columns:${portrait ? '1fr' : '1fr 1.15fr'};gap:22px;align-items:center}
+.mg-dial{display:flex;align-items:center;justify-content:center}
+.mg-list{display:flex;flex-direction:column;gap:11px}
+.mg-item{background:rgba(15,23,42,.82);border:1px solid #1E293B;border-left:4px solid #14B8A6;border-radius:0 12px 12px 0;padding:13px 16px;display:flex;gap:12px;align-items:center;font-size:${portrait ? '18px' : '19px'};font-weight:600}
+.mg-n{color:#F59E0B;font-weight:900;font-size:13px}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="top"><span class="tag">THƯỚC ĐO TRỌNG TÂM · ${proj}</span><span style="font-size:12.5px;color:#94A3B8">${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="mg-stage">
+  <div class="mg-dial">
+    <svg viewBox="0 0 320 200" style="width:100%;max-width:340px;height:auto">
+      <path d="M 40 165 A 120 120 0 0 1 280 165" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="22" stroke-linecap="round"/>
+      <path d="M 40 165 A 120 120 0 0 1 130 49" fill="none" stroke="#64748B" stroke-width="22" stroke-linecap="round"/>
+      <path d="M 190 49 A 120 120 0 0 1 280 165" fill="none" stroke="#F59E0B" stroke-width="22" stroke-linecap="round"/>
+      <g data-needle="1" data-angle="52" style="transform-origin:160px 165px;transform:rotate(-72deg)">
+        <line x1="160" y1="165" x2="160" y2="58" stroke="#FDE68A" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <circle cx="160" cy="165" r="12" fill="#F97316"/>
+    </svg>
+  </div>
+  <div class="mg-list">${cards}</div>
+</div>`;
+  } else if (tid === 'chat-mockup') {
+    const winTitle = esc((scene.leftLabel || 'Trợ Lý AI · Quy trình thực tế').slice(0, 38));
+    const bubbles = pts.slice(0, 3).map((p, i) => {
+      const isUser = i === 0;
+      const roleLbl = isUser ? 'BẠN' : (i === 1 ? 'AI / HỆ THỐNG' : 'KẾT QUẢ');
+      return `<div class="cm-msg ${isUser ? 'u' : 'a'}" data-step="${i}"><div class="cm-r">${roleLbl}</div><div class="cm-b">${p}</div></div>`;
+    }).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:radial-gradient(circle at 20% 20%,#101A28 0%,#070A10 74%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:16px}
+h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.16}
+.cm-win{background:#0E131D;border:1px solid #263145;border-radius:16px;overflow:hidden;box-shadow:0 20px 44px rgba(0,0,0,.45)}
+.cm-bar{height:38px;background:#141B29;border-bottom:1px solid #263145;padding:0 16px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#94A3B8}
+.cm-dot{width:10px;height:10px;border-radius:50%}
+.cm-body{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.cm-msg{max-width:88%;padding:12px 16px;border-radius:12px;display:flex;flex-direction:column;gap:4px}
+.cm-msg.u{align-self:flex-end;background:rgba(249,115,22,.16);border:1px solid rgba(249,115,22,.45)}
+.cm-msg.a{align-self:flex-start;background:rgba(20,184,166,.12);border:1px solid rgba(20,184,166,.4)}
+.cm-r{font-size:10.5px;font-weight:800;letter-spacing:1px;color:#FBBF24}
+.cm-msg.a .cm-r{color:#2DD4BF}
+.cm-b{font-size:${ptSz};font-weight:600;line-height:1.36;color:#F1F5F9}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="cm-win">
+  <div class="cm-bar"><span class="cm-dot" style="background:#EF4444"></span><span class="cm-dot" style="background:#F59E0B"></span><span class="cm-dot" style="background:#10B981"></span><span style="margin-left:6px">${winTitle}</span></div>
+  <div class="cm-body">${bubbles}</div>
+</div>`;
+  } else if (tid === 'step-roadmap') {
+    const steps = pts.slice(0, 4);
+    const nodes = steps.map((p, i) => `<div class="rm-node" data-step="${i}"><div class="rm-circle">0${i + 1}</div><div class="rm-txt">${p}</div></div>`).join('');
+    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}
+body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;background:radial-gradient(circle at 70% 25%,#0F1B26 0%,#080B10 74%);color:#F8FAFC;padding:${pad};display:flex;flex-direction:column;justify-content:center;gap:22px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:12.5px;font-weight:800;color:#38BDF8;letter-spacing:1.3px;text-transform:uppercase}
+h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.16}
+.rm-wrap{position:relative;display:grid;grid-template-columns:${portrait ? '1fr' : `repeat(${Math.max(1, steps.length)},1fr)`};gap:16px;align-items:stretch}
+.rm-line{position:absolute;left:24px;right:24px;top:36px;height:4px;z-index:0;pointer-events:none;${portrait ? 'display:none' : ''}}
+.rm-node{position:relative;z-index:1;background:rgba(15,23,42,.88);border:1px solid #263348;border-radius:14px;padding:18px 16px;display:flex;flex-direction:column;gap:12px}
+.rm-circle{width:40px;height:40px;border-radius:50%;background:#0F172A;border:3px solid #F97316;color:#FBBF24;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center}
+.rm-txt{font-size:${portrait ? '18px' : '19px'};font-weight:600;line-height:1.35;color:#F1F5F9}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="top"><span class="tag">LỘ TRÌNH TỪNG BƯỚC · ${proj}</span><span style="font-size:12.5px;color:#94A3B8">${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</span></div>
+<h1 class="tt-mask-reveal">${title}</h1>
+<div class="rm-wrap">
+  <svg class="rm-line" viewBox="0 0 900 8" preserveAspectRatio="none"><line x1="0" y1="4" x2="900" y2="4" stroke="#38BDF8" stroke-width="4" stroke-dasharray="10 8" data-draw="1"/></svg>
+  ${nodes}
+</div>`;
+  } else if (tid === 'paper-stat-callout') {
     const ctxTag = esc((scene.leftLabel || projectTitle || 'HỒ SƠ TƯ LIỆU').slice(0, 34));
     const redFact = pts[0] || '';
     const kicker = pts[1] || '';

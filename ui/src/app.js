@@ -1652,7 +1652,7 @@ function buildQuotaProjectPrompt({ mode = 'from_file_and_prompt', genre = 'auto'
       : `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc toàn bộ tài liệu gốc đang mở, loại bỏ trang bìa/mục lục/tiêu đề lặp và biên tập thành Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "${themeId}", subtitleStyle "cinema")${note ? ` theo định hướng: "${note}"` : ''}.`);
   const styleSpec = isTbls
     ? ' Áp dụng đúng skill phong-cach-toan-bo-lich-su: phối xen kẽ 4 mẫu "paper-stat-callout", "paper-monochrome-map", "paper-quote-strip", "paper-archival-photo"; dùng ==cụm từ== để tô bút dạ quang vàng; leftLabel là nhãn đen ngắn (2–4 từ); points[0] là thanh đỏ gây chú ý; points[1] là thẻ đen chốt ý; tối giản 5–12 từ trên hình; lời thoại văn nói tiếng Việt truyền cảm nhịp Dài – Ngắn – Điểm rơi khớp 1–1; SVG vẽ bằng màu mực đen #141517, đỏ #D44B3E, vàng #F5C518 (cấm màu tím).'
-    : `${genre && genre !== 'auto' ? ` Thể loại ưu tiên: ${genre}.` : ''} Yêu cầu: Title 4–7 từ, mỗi cảnh 2–3 ý cô đọng (<= 48 ký tự), lời thoại văn nói tiếng Việt tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với ý trên hình và svgVisual (dùng data-draw="1", data-step="0..2", cấm màu tím).`;
+    : ` Áp dụng skill kich-ban-giu-chan-youtube${genre && genre !== 'auto' ? ` (thể loại ${genre})` : ''}: Mở đầu Hook 15s vào thẳng nghịch lý/vấn đề (không chào hỏi sáo rỗng), nối mạch bằng "nhưng/vì vậy", chèn câu hỏi giữ nhịp mỗi ~30s; phối đa dạng không lặp 2 cảnh liền giữa các mẫu "strike-replace", "step-roadmap", "versus-bars", "metric-gauge", "chat-mockup", "svg-flowchart", "documentary-stage"; Title 4–7 từ, mỗi cảnh 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với ý trên hình & SVG (cấm màu tím).`;
   return `${baseLine}${styleSpec} Cuối cùng gọi save_lesson_package và open_studio (không sửa mã nguồn plugin).`;
 }
 
@@ -2721,6 +2721,30 @@ function bindEvents() {
         setStatus('Sẵn sàng', false);
         showAlert(err?.message || 'Không tạo được minh họa');
       }
+    };
+  }
+  if ($('btn-preset-ytpro')) {
+    $('btn-preset-ytpro').onclick = async () => {
+      setStatus('Đang bật Chuẩn YouTube Giữ Chân (5 Shot động + Chuyển mượt)…', true);
+      const ytCycle = ['strike-replace', 'step-roadmap', 'versus-bars', 'metric-gauge', 'chat-mockup', 'documentary-stage'];
+      state.scenes = (state.scenes || []).map((sc, idx) => ({
+        ...sc,
+        template: ytCycle[idx % ytCycle.length],
+      }));
+      state.visualTheme = 'obsidian_pro';
+      state.useTemplateOverride = false;
+      state.subtitleStyle = 'cinema';
+      state.showSubtitles = true;
+      await callTool('app_save_scenes', {
+        scenes: state.scenes,
+        visualTheme: 'obsidian_pro',
+        useTemplateOverride: false,
+        subtitleStyle: 'cinema',
+        showSubtitles: true,
+      });
+      renderSceneEditor();
+      await renderCurrentSlideStage();
+      setStatus('✓ Đã bật Chuẩn YouTube Giữ Chân! Bấm Biên tập bằng Quota Gói để AI viết Hook & nội dung chuẩn');
     };
   }
   if ($('btn-preset-tbls')) {

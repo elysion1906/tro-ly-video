@@ -468,6 +468,19 @@ function localRewriteProject(state, requestedCount = 0) {
 }
 
 const GENRE_PROFILES = {
+  youtube_pro: {
+    label: 'YouTube Giữ Chân (HyperFrames + Edit Kit)',
+    templates: ['strike-replace', 'step-roadmap', 'versus-bars', 'metric-gauge', 'chat-mockup', 'documentary-stage', 'quote-cinema'],
+    recommendedVoiceId: 'nam_youtube',
+    recommendedBgm: 'documentary_warm',
+    defaultAspect: '16:9',
+    acts: [
+      { title: 'Đừng Làm Theo Cách Cũ', pts: ['Cách làm cũ tốn công nhưng rời rạc', 'Đi từ câu hỏi đúng sẽ nhanh gấp bội', 'Bí quyết nằm ở quy trình 3 bước'], scriptPrefix: 'Đa số mọi người thường làm ngược ngay từ đầu… nhưng thực tế hoàn toàn khác.' },
+      { title: 'Lộ Trình Thực Thi', pts: ['Xác định mục tiêu', 'Chọn công cụ đúng', 'Kiểm tra kết quả'], scriptPrefix: 'Vì vậy, bạn chỉ cần đi đúng ba chặng sau.' },
+      { title: 'So Sánh Hiệu Quả Thực Tế', pts: ['Cách cũ mất 120 phút thủ công', 'Cách mới chỉ mất 15 phút tự động', 'Tiết kiệm gần 8 lần thời gian'], scriptPrefix: 'Hãy nhìn vào sự chênh lệch thực tế này.' },
+      { title: 'Điểm Chốt Trọng Tâm', pts: ['Giữ nhịp gọn mỗi 30 giây', 'Ưu tiên hình ảnh thay cho chữ dài', 'Bắt đầu thử ngay hôm nay'], scriptPrefix: 'Và điều quan trọng nhất bạn cần nhớ là hành động ngay trên dự án đầu tiên.' },
+    ],
+  },
   toan_bo_lich_su: {
     label: 'Toàn Bộ Lịch Sử (Giấy nhăn · Vàng · Đỏ)',
     templates: ['paper-stat-callout', 'paper-monochrome-map', 'paper-quote-strip', 'paper-archival-photo'],

@@ -769,6 +769,10 @@ const html = `<!DOCTYPE html>
                       <span>Obsidian · Hổ phách · Sâu</span>
                     </button>
                   </div>
+                  <button type="button" class="preset-card" id="btn-preset-ytpro" style="width:100%;margin-top:6px;border-color:rgba(20,184,166,0.45)" title="Phối 5 Shot động mới (Gạch bỏ, Cột so sánh, Đồng hồ đo, Chat AI, Lộ trình) & chuyển động mượt HyperFrames">
+                    <strong>🚀 YouTube Giữ Chân (5 Shot động mới)</strong>
+                    <span>Hook 15s · Chuyển mượt expoOut · Không lặp mẫu</span>
+                  </button>
                 </div>
                 <div>
                   <label>Khung hình Video</label>
@@ -1060,6 +1064,7 @@ const html = `<!DOCTYPE html>
           <label>2. Thể loại &amp; Phong cách</label>
           <div class="creator-genre-grid">
             <button type="button" class="creator-genre-btn active" data-cgenre="auto">Tự nhận diện</button>
+            <button type="button" class="creator-genre-btn" data-cgenre="youtube_pro">🚀 YouTube Giữ Chân</button>
             <button type="button" class="creator-genre-btn" data-cgenre="toan_bo_lich_su">📰 Toàn Bộ Lịch Sử</button>
             <button type="button" class="creator-genre-btn" data-cgenre="history">Lịch Sử</button>
             <button type="button" class="creator-genre-btn" data-cgenre="promo">Giới Thiệu / Brand</button>
