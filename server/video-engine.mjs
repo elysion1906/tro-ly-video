@@ -451,9 +451,18 @@ export async function buildVideoMp4(project, provider, cfg, voiceProfile, output
       const cues = buildCaptionCues(scene.script || '', duration, shiftedWords, isPortrait);
       const customHtml = (scene.htmlSlide || '').trim();
       const tplId = useTemplateOverride ? stylePreset : (scene.template || stylePreset);
-      const forceTpl = useTemplateOverride || (visualTheme && visualTheme !== 'none' && visualTheme !== 'creative_free');
+      const forceTpl = Boolean(useTemplateOverride);
+      const isLightTheme = ['vox_editorial', 'paper_dossier'].includes(String(visualTheme || '').toLowerCase());
       const html = (customHtml && !forceTpl)
-        ? wrapCustomHtmlForMotion(customHtml, aspectRatio, { cues, showSubtitles: showSubs, subtitleStyle })
+        ? wrapCustomHtmlForMotion(customHtml, aspectRatio, {
+          cues,
+          showSubtitles: showSubs,
+          subtitleStyle,
+          cameraMove: scene.cameraMove || 'auto',
+          emphasisMode: scene.emphasisMode || 'spotlight',
+          sceneIdx: idx,
+          isLight: isLightTheme,
+        })
         : buildTemplateSlideHtml({ ...scene, template: tplId }, total, tplId, aspectRatio, projTitle, { cues, showSubtitles: showSubs, subtitleStyle, visualTheme });
 
       const tr = String(scene.transition || 'default').toLowerCase();

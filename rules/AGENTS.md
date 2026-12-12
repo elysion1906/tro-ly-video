@@ -5,7 +5,7 @@ Khi người dùng yêu cầu mở giao diện **Trợ Lý Dựng Video**, biế
 1. `doc-tai-lieu` — Đọc & lọc sạch tài liệu nguồn (loại bỏ slide bìa, mục lục, tiêu đề lặp).
 2. `len-kich-ban` — Biên tập thành kịch bản Video Essay 3 hồi dễ hiểu, văn nói tự nhiên.
 3. `dung-phan-canh` — Chia 6–12 phân cảnh chuẩn khung hình, hiệu ứng chuyển cảnh và đẩy lên Studio.
-4. `thiet-ke-giao-dien` — Phối 12 mẫu điện ảnh, bộ màu chủ đề và vẽ sơ đồ SVG chuyển động (`data-draw="1"`, `data-step="0..3"`, cấm màu tím).
+4. `thiet-ke-giao-dien` — Tự do sáng tác bố cục HTML5/CSS3 (`htmlSlide`) + SVG chuyển động (`data-draw="1"`, `data-step="0..3"`, cấm màu tím) theo tông Sáng/Tối người dùng chọn mà không bị giới hạn mẫu cố định; giữ nguyên lời thoại người dùng đã chỉnh nếu không yêu cầu sửa lời.
 5. `duyet-va-chinh-sua` — Kiểm tra chéo 5 tiêu chí và tinh chỉnh nhanh theo góp ý trước khi duyệt.
 6. `giong-doc-va-nhac` — Thiết lập 5 chế độ giọng đọc (gồm Giọng Diễn Xuất AI `gemini_tts`), chỉnh nhấn câu trên Timeline `A1`, khóa đồng bộ 1 giọng và nhạc nền `-14 LUFS` với âm lượng `0–100%`.
 7. `xuat-video-mp4` — Cấu hình độ phân giải, phụ đề, thư mục lưu và xuất MP4 + QR chia sẻ LAN.

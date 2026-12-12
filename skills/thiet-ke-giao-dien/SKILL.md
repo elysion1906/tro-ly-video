@@ -7,19 +7,10 @@ description: Phối trộn 12 mẫu điện ảnh, chọn bộ màu chủ đề 
 
 Kỹ năng biến từng phân cảnh từ chữ khô khan thành khung hình điện ảnh trực quan sinh động.
 
-## 1. Phối trộn 12 Mẫu Điện Ảnh (`list_templates`)
-- `chapter-hook` — Mở chương điện ảnh (số chương lớn, đường nhấn hổ phách).
-- `svg-flowchart` — Sơ đồ quy trình / tư duy tự vẽ (`svgVisual`).
-- `documentary-stage` — Sân khấu tài liệu tối kèm khung minh họa SVG lớn.
-- `illustrated-paper` — Giấy báo cổ ấm áp, hợp lịch sử / kể chuyện.
-- `data-story` — Biểu đồ số liệu & KPI tự chạy.
-- `timeline-chronicle` — Trục thời gian tiến tới theo từng cột mốc.
-- `split-compare` — So sánh đối chiếu 2 cột (`leftLabel` / `rightLabel`).
-- `quote-cinema` — Trích dẫn điện ảnh kết bài.
-- `tech-blueprint` — Lưới kỹ thuật xanh lam cho nội dung công nghệ.
-- `podcast-wave` — Sóng âm chuyển động theo nhịp đọc.
-- `product-showcase` — Trình diễn hình ảnh sản phẩm / ảnh nhúng (`imagePath`).
-- `kinetic-shorts` — Chữ động nhịp nhanh (Shorts / TikTok 9:16).
+## 1. Tự do sáng tạo HTML5/CSS3 (`htmlSlide`) — Không bị giới hạn mẫu cố định
+- **Ưu tiên sáng tạo tự do**: với bất kỳ cảnh nào cần hình ảnh/đồ họa độc đáo (sơ đồ tương tác, thẻ số liệu, cảnh quay mô phỏng, so sánh, infographic...), AI có thể **tự viết thẳng `htmlSlide` (HTML5/CSS3 + SVG nội tuyến)** theo đúng tông Sáng (`#F5F2EB`/`#FFFFFF`, chữ `#0F172A`) hoặc Tối (`#0B0D12`, chữ `#F8FAFC`) và khung hình (`16:9`, `9:16`, `1:1`, `4:5`) — hệ thống sẽ tự bọc chuyển động máy quay (`cameraMove`), Ken Burns (`.tt-kb-img`), đồng bộ giọng nói (`data-step="0..3"`), nét vẽ (`data-draw="1"`) và phụ đề.
+- Chỉ dùng các mẫu dựng sẵn (`broll-cinema`, `screen-spotlight`, `strike-replace`, `versus-bars`, `metric-gauge`, `chat-mockup`, `step-roadmap`, `documentary-stage`, `chapter-hook`, `svg-flowchart`, `data-story`, `timeline-chronicle`, `split-compare`, `quote-cinema`) khi cần dựng nhanh hoặc người dùng chủ động chọn.
+- Khi người dùng yêu cầu sửa hình/giao diện cảnh, **giữ nguyên lời thoại (`script`) mà người dùng đã chỉnh** trừ khi họ yêu cầu sửa cả lời.
 
 ## 2. Bộ màu chủ đề liền mạch (`visualTheme`)
 - `obsidian_pro` (Tối hiện đại — khuyên dùng cho Video Essay), `vox_editorial` (Kem ấm sáng tinh tế), `cinema_history` (Trầm ấm điện ảnh), `creative_free` (Ưu tiên HTML5/SVG sáng tạo riêng).

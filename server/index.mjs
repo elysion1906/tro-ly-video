@@ -966,9 +966,18 @@ async function appRenderTemplateHtml(args) {
   const subtitleStyle = state.subtitleStyle || 'cinema';
   const visualTheme = String(args.visual_theme || state.visualTheme || 'none');
   const layoutVariant = args.layout_variant !== undefined ? Number(args.layout_variant) : Number(scene.layoutVariant || 0);
-  const forceTpl = Boolean(state.useTemplateOverride || args.force_template || (visualTheme && visualTheme !== 'none' && visualTheme !== 'creative_free'));
+  const forceTpl = Boolean(state.useTemplateOverride || args.force_template);
+  const isLightTheme = ['vox_editorial', 'paper_dossier'].includes(visualTheme.toLowerCase());
   const htmlSlide = (custom && !forceTpl)
-    ? wrapCustomHtmlForMotion(custom, ar, { cues, showSubtitles, subtitleStyle })
+    ? wrapCustomHtmlForMotion(custom, ar, {
+      cues,
+      showSubtitles,
+      subtitleStyle,
+      cameraMove: scene.cameraMove || 'auto',
+      emphasisMode: scene.emphasisMode || 'spotlight',
+      sceneIdx: num - 1,
+      isLight: isLightTheme,
+    })
     : buildTemplateSlideHtml({ ...scene, template: tid, layoutVariant }, total, tid, ar, state.title || '', { cues, showSubtitles, subtitleStyle, visualTheme });
 
   return {

@@ -919,13 +919,24 @@ const html = `<!DOCTYPE html>
                     <button type="button" class="ar-btn" data-ar="4:5" style="flex:1;justify-content:center">4:5</button>
                   </div>
                 </div>
-                <div>
-                  <label>Mẫu bố cục cho cảnh này</label>
-                  <div class="tpl-grid" id="tpl-grid"></div>
+                <div class="section-box" style="border-color:var(--chat-dock-border);background:var(--chat-dock-bg)">
+                  <div class="row-between">
+                    <label style="margin:0;color:var(--orange-ink)">✨ AI Tự Thiết Kế Cảnh (Không giới hạn mẫu)</label>
+                    <span class="badge" id="ai-design-badge" style="font-size:9.5px">Tự do sáng tạo</span>
+                  </div>
+                  <textarea id="ai-design-input" spellcheck="false" style="height:64px;min-height:64px" placeholder="VD: tạo cảnh điện ảnh mô phỏng quy trình bằng sơ đồ động, zoom cận cảnh điểm chốt…"></textarea>
+                  <div class="row" style="gap:6px">
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-ai-design-scene" style="flex:1" title="Gửi yêu cầu sang Khung Chat để AI tự thiết kế lại riêng cảnh này bằng HTML5/SVG">💬 AI sửa cảnh này</button>
+                    <button type="button" class="btn btn-sm btn-teal" id="btn-ai-design-all" style="flex:1" title="AI tự thiết kế lại hình ảnh & chuyển động cho toàn bộ các cảnh">✨ AI thiết kế cả bài</button>
+                  </div>
                 </div>
                 <details class="adv-group">
-                  <summary><span>Tùy chỉnh giao diện nâng cao</span><span class="hint" style="font-size:10px">Mở rộng</span></summary>
+                  <summary><span>Chọn mẫu có sẵn &amp; Tùy chỉnh nâng cao</span><span class="hint" style="font-size:10px">Mở rộng</span></summary>
                   <div style="display:flex;flex-direction:column;gap:8px">
+                    <div>
+                      <label>Mẫu bố cục dựng sẵn (Tùy chọn)</label>
+                      <div class="tpl-grid" id="tpl-grid"></div>
+                    </div>
                     <div>
                       <label>Bộ màu &amp; Không gian toàn video</label>
                       <select id="visual-theme-select">

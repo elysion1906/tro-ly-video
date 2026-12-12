@@ -1563,15 +1563,54 @@ h1,.pt,.sub-hook,.q-text,.hk-t,.new-v,.vb-txt,.cm-b,.rm-txt,.ntxt,.q-item,.sub,.
 }
 
 export function wrapCustomHtmlForMotion(customHtml, aspectRatio = '16:9', opts = {}) {
-  const { cues = [], showSubtitles = true, subtitleStyle = 'cinema' } = opts;
+  const {
+    cues = [],
+    showSubtitles = true,
+    subtitleStyle = 'cinema',
+    cameraMove = 'auto',
+    emphasisMode = 'spotlight',
+    sceneIdx = 0,
+    isLight = false,
+  } = opts;
   const spec = ASPECT_RATIOS[aspectRatio] || ASPECT_RATIOS['16:9'];
   const runtime = buildTimelineRuntime(cues, showSubtitles, spec.isPortrait, subtitleStyle);
+  const camMove = esc(String(cameraMove || 'auto').toLowerCase());
+  const emph = esc(String(emphasisMode || 'spotlight').toLowerCase());
+  const idx = Number(sceneIdx || 0);
+  const camCss = `<style id="tt-custom-cam-css">.tt-cam{width:100%;height:100%;transform-origin:50% 45%;will-change:transform}.tt-mark{display:inline-block;padding:0 9px;margin:0 2px;border-radius:4px;background:#F5C518!important;color:#111214!important;font-weight:800;text-shadow:none!important}</style>`;
   const raw = String(customHtml || '').trim();
+  const hasCam = /class\s*=\s*["'][^"']*\btt-cam\b/i.test(raw);
+  const bodyCls = isLight ? ' class="tt-light-theme"' : '';
+
   if (!/<html/i.test(raw)) {
-    return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"></head><body style="margin:0;width:100vw;height:100vh;overflow:hidden">${raw}${runtime}</body></html>`;
+    const inner = hasCam ? raw : `<div class="tt-cam" data-cam-move="${camMove}" data-scene-idx="${idx}">${raw}</div>`;
+    return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">${camCss}</head><body${bodyCls} data-emphasis="${emph}" style="margin:0;width:100vw;height:100vh;overflow:hidden">${inner}${runtime}</body></html>`;
   }
-  if (/<\/body>/i.test(raw)) {
-    return raw.replace(/<\/body>/i, `${runtime}</body>`);
+
+  let out = raw;
+  if (/<\/head>/i.test(out)) {
+    out = out.replace(/<\/head>/i, `${camCss}</head>`);
+  } else {
+    out = `${camCss}${out}`;
   }
-  return `${raw}${runtime}`;
+  out = out.replace(/<body([^>]*)>/i, (_, attrs) => {
+    let nextAttrs = attrs || '';
+    if (!/data-emphasis=/i.test(nextAttrs)) nextAttrs += ` data-emphasis="${emph}"`;
+    if (isLight && !/\btt-light-theme\b/i.test(nextAttrs)) {
+      if (/class\s*=\s*"([^"]*)"/i.test(nextAttrs)) {
+        nextAttrs = nextAttrs.replace(/class\s*=\s*"([^"]*)"/i, 'class="$1 tt-light-theme"');
+      } else {
+        nextAttrs += ' class="tt-light-theme"';
+      }
+    }
+    return `<body${nextAttrs}>`;
+  });
+  if (!hasCam && /<body[^>]*>/i.test(out) && /<\/body>/i.test(out)) {
+    out = out.replace(/<body([^>]*)>([\s\S]*?)<\/body>/i, `<body$1><div class="tt-cam" data-cam-move="${camMove}" data-scene-idx="${idx}">$2</div>${runtime}</body>`);
+  } else if (/<\/body>/i.test(out)) {
+    out = out.replace(/<\/body>/i, `${runtime}</body>`);
+  } else {
+    out = `${out}${runtime}`;
+  }
+  return out;
 }

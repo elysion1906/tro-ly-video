@@ -1057,6 +1057,12 @@ function renderSceneEditor() {
       }
     }
   }
+  if ($('ai-design-badge')) {
+    $('ai-design-badge').textContent = sc.htmlSlide
+      ? '✨ Thiết kế tự do (HTML5/SVG)'
+      : (sc.svgVisual ? '✨ Có sơ đồ SVG AI' : 'Sẵn sàng để AI sáng tạo');
+    $('ai-design-badge').className = (sc.htmlSlide || sc.svgVisual) ? 'badge badge-ok' : 'badge';
+  }
   renderClauseTrack(sc);
 }
 
@@ -1687,31 +1693,35 @@ async function copyTextReliable(text) {
 }
 
 function buildQuotaProjectPrompt({ mode = 'from_file_and_prompt', genre = 'auto', sceneCount = 8, aspectRatio = 'auto', instruction = '' } = {}) {
-  const arText = aspectRatio && aspectRatio !== 'auto' ? aspectRatio : '16:9';
+  const arText = aspectRatio && aspectRatio !== 'auto' ? aspectRatio : (state.aspectRatio || '16:9');
   const note = String(instruction || '').trim();
   const isTbls = genre === 'toan_bo_lich_su' || (genre === 'auto' && state.visualTheme === 'paper_dossier');
-  const themeId = isTbls ? 'paper_dossier' : 'obsidian_pro';
+  const isLight = isLightVideoTheme(state.visualTheme) && !isTbls;
+  const themeId = isTbls ? 'paper_dossier' : (isLight ? 'vox_editorial' : 'obsidian_pro');
+  const toneHint = isLight ? 'nền sáng tương phản cao (#F5F2EB / #FFFFFF, chữ #0F172A)' : 'nền tối điện ảnh tương phản cao (#0B0D12, chữ #F8FAFC)';
   const baseLine = mode === 'from_prompt'
     ? `Hãy dùng Trợ Lý Dựng Video tạo mới trọn bộ Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "${themeId}", subtitleStyle "cinema") theo yêu cầu: "${note}".`
     : (mode === 'restyle_all'
-      ? `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc các cảnh hiện tại, giữ nguyên nội dung chính nhưng phối lại đa dạng mẫu điện ảnh, khung hình ${arText}, visualTheme "${themeId}" và vẽ lại sơ đồ svgVisual trực quan (không dùng màu tím).`
+      ? `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc các cảnh hiện tại. Giữ nguyên lời thoại người dùng đã chỉnh nếu có, và TỰ DO SÁNG TÁC lại phần hình ảnh từng cảnh bằng HTML5/CSS3 + SVG chuyển động riêng (htmlSlide / svgVisual, dùng data-step="0..3" và data-draw="1", ${toneHint}, khung hình ${arText}, cấm màu tím) sao cho mỗi cảnh sinh động như motion graphics chuyên nghiệp mà KHÔNG bị gò bó vào mẫu cố định.${note ? ` Yêu cầu thêm: "${note}".` : ''}`
       : `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc toàn bộ tài liệu gốc đang mở, loại bỏ trang bìa/mục lục/tiêu đề lặp và biên tập thành Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "${themeId}", subtitleStyle "cinema")${note ? ` theo định hướng: "${note}"` : ''}.`);
   const styleSpec = isTbls
-    ? ' Áp dụng đúng skill phong-cach-toan-bo-lich-su: phối xen kẽ 4 mẫu "paper-stat-callout", "paper-monochrome-map", "paper-quote-strip", "paper-archival-photo"; dùng ==cụm từ== để tô bút dạ quang vàng; leftLabel là nhãn đen ngắn (2–4 từ); points[0] là thanh đỏ gây chú ý; points[1] là thẻ đen chốt ý; tối giản 5–12 từ trên hình; lời thoại văn nói tiếng Việt truyền cảm nhịp Dài – Ngắn – Điểm rơi khớp 1–1; SVG vẽ bằng màu mực đen #141517, đỏ #D44B3E, vàng #F5C518 (cấm màu tím).'
-    : ` Áp dụng skill kich-ban-giu-chan-youtube${genre && genre !== 'auto' ? ` (thể loại ${genre})` : ''}: Mở đầu Hook 15s vào thẳng nghịch lý/vấn đề (không chào hỏi sáo rỗng), nối mạch bằng "nhưng/vì vậy", chèn câu hỏi giữ nhịp mỗi ~30s; phối đa dạng không lặp 2 cảnh liền giữa các mẫu "broll-cinema", "screen-spotlight", "strike-replace", "step-roadmap", "versus-bars", "metric-gauge", "chat-mockup", "svg-flowchart", "documentary-stage"; có thể dùng ==từ khóa== để tô bút dạ quang, đặt cameraMove ("push_in"/"punch_in"/"pan_right"/"pull_out") và emphasisMode ("spotlight"/"punch_zoom"/"marker_highlight"/"dim_focus"); Title 4–7 từ, mỗi cảnh 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với ý trên hình & SVG (cấm màu tím).`;
+    ? ' Áp dụng đúng skill phong-cach-toan-bo-lich-su: phối xen kẽ 4 mẫu "paper-stat-callout", "paper-monochrome-map", "paper-quote-strip", "paper-archival-photo" hoặc tự thiết kế htmlSlide cùng chất liệu giấy nhăn xám #E3E5E7, dùng ==cụm từ== tô bút dạ quang vàng #F5C518, thanh đỏ #D44B3E; lời thoại văn nói tiếng Việt truyền cảm nhịp Dài – Ngắn – Điểm rơi khớp 1–1; SVG vẽ bằng mực đen #141517, đỏ #D44B3E, vàng #F5C518 (cấm màu tím).'
+    : ` Áp dụng skill kich-ban-giu-chan-youtube${genre && genre !== 'auto' ? ` (thể loại ${genre})` : ''}: Mở đầu Hook 15s vào thẳng nghịch lý/vấn đề (không chào hỏi sáo rỗng), nối mạch bằng "nhưng/vì vậy"; tự do sáng tạo thiết kế riêng từng cảnh bằng htmlSlide (HTML5/CSS3 + SVG động data-draw="1", data-step="0..3", ${toneHint}) hoặc phối đa dạng các mẫu sẵn có, đặt cameraMove ("push_in"/"punch_in"/"pan_right"/"pull_out") và emphasisMode ("spotlight"/"punch_zoom"/"marker_highlight"/"dim_focus"), dùng ==từ khóa== tô điểm rơi; Title 4–7 từ, mỗi cảnh 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với hình (cấm màu tím).`;
   return `${baseLine}${styleSpec} Cuối cùng gọi save_lesson_package và open_studio (không sửa mã nguồn plugin).`;
 }
 
 function buildQuotaScenePrompt(slideNum, instruction = '') {
   const note = String(instruction || '').trim();
   const isTbls = state.visualTheme === 'paper_dossier';
+  const isLight = isLightVideoTheme(state.visualTheme) && !isTbls;
+  const toneHint = isLight ? 'nền sáng tương phản cao (#F5F2EB / #FFFFFF, chữ #0F172A)' : 'nền tối điện ảnh (#0B0D12, chữ #F8FAFC)';
   const tblsHint = isTbls
-    ? ' theo đúng skill phong-cach-toan-bo-lich-su (giấy nhăn xám, dùng ==cụm từ== tô vàng, leftLabel làm nhãn đen, points[0] làm thanh đỏ, points[1] làm thẻ đen chốt ý, mẫu paper-stat-callout/paper-monochrome-map/paper-quote-strip/paper-archival-photo)'
-    : '';
+    ? ' theo phong cách Toàn Bộ Lịch Sử (giấy nhăn xám, dùng ==cụm từ== tô vàng, thanh đỏ #D44B3E)'
+    : ` (${toneHint}, có thể tự do sáng tác html_slide HTML5/CSS3 + SVG động dùng data-step="0..3" và data-draw="1" mà không bị giới hạn mẫu)`;
   const ask = note
-    ? `chỉnh sửa Cảnh ${slideNum}${tblsHint} theo yêu cầu: "${note}"`
-    : `viết lại Cảnh ${slideNum}${tblsHint} cho sắc gọn hơn (title 4–7 từ, 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên khớp 1–1 với ý trên hình) và vẽ sơ đồ svgVisual trực quan nếu phù hợp`;
-  return `Hãy gọi get_project trong Trợ Lý Dựng Video, sau đó ${ask} (cấm màu tím trong SVG, không sửa mã nguồn plugin). Cuối cùng gọi update_slide với slide_number=${slideNum} và gọi open_studio.`;
+    ? `thiết kế / chỉnh sửa lại Cảnh ${slideNum}${tblsHint} theo yêu cầu: "${note}" (giữ nguyên tinh thần lời thoại người dùng nếu không yêu cầu đổi lời)`
+    : `tự do thiết kế lại Cảnh ${slideNum}${tblsHint} cho sinh động, trực quan vượt trội (title 4–7 từ, 2–3 ý <= 48 ký tự, lời thoại văn nói khớp 1–1 với hình)`;
+  return `Hãy gọi get_project trong Trợ Lý Dựng Video, sau đó ${ask} (cấm màu tím trong SVG/CSS, không sửa mã nguồn plugin). Cuối cùng gọi update_slide với slide_number=${slideNum} và gọi open_studio.`;
 }
 
 async function sendPromptToChat(text) {
@@ -3237,6 +3247,34 @@ function bindEvents() {
     });
   }
 
+  if ($('btn-ai-design-scene')) {
+    $('btn-ai-design-scene').onclick = async () => {
+      const val = ($('ai-design-input')?.value || '').trim();
+      if ($('ai-design-input')) $('ai-design-input').value = '';
+      await sendPromptToChat(buildQuotaScenePrompt(currentSlideNum, val));
+    };
+  }
+  if ($('btn-ai-design-all')) {
+    $('btn-ai-design-all').onclick = async () => {
+      const val = ($('ai-design-input')?.value || '').trim();
+      if ($('ai-design-input')) $('ai-design-input').value = '';
+      const count = Math.max(4, (state.scenes || []).length || 8);
+      await sendPromptToChat(buildQuotaProjectPrompt({
+        mode: 'restyle_all',
+        sceneCount: count,
+        aspectRatio: state.aspectRatio || '16:9',
+        instruction: val,
+      }));
+    };
+  }
+  if ($('ai-design-input')) {
+    $('ai-design-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        $('btn-ai-design-scene')?.click();
+      }
+    });
+  }
   if ($('btn-chat-quota-scene')) {
     $('btn-chat-quota-scene').onclick = async () => {
       const val = $('chat-input').value.trim();
