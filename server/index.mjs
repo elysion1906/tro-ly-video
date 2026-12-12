@@ -149,6 +149,7 @@ function loadConfig() {
   cfg.voicestudioSteps = Number.isFinite(Number(cfg.voicestudioSteps)) ? Number(cfg.voicestudioSteps) : 8;
   cfg.trimSilence = Boolean(cfg.trimSilence);
   cfg.studioEnhance = cfg.studioEnhance !== false;
+  cfg.sfxEnabled = cfg.sfxEnabled !== false;
   cfg.setupConfirmed = Boolean(cfg.setupConfirmed);
   return cfg;
 }
@@ -499,6 +500,8 @@ async function toolSaveLessonPackage(args) {
     }
   }
 
+  const autoCamPool = ['punch_in', 'push_in', 'pan_right', 'pull_out', 'dutch_tilt', 'pan_left'];
+  const autoEmphPool = ['punch_zoom', 'spotlight', 'dim_focus', 'marker_highlight'];
   const newScenes = pkg.scenes.map((s, idx) => {
     const num = Number(s.number || idx + 1);
     const rec = s.recordingPath || oldRecs.get(num) || '';
@@ -519,8 +522,8 @@ async function toolSaveLessonPackage(args) {
       rightLabel: s.rightLabel || '',
       layoutVariant: s.layoutVariant !== undefined ? Number(s.layoutVariant) : 0,
       imagePath: s.imagePath || oldImgs.get(num) || '',
-      cameraMove: s.cameraMove || 'auto',
-      emphasisMode: s.emphasisMode || 'spotlight',
+      cameraMove: s.cameraMove || autoCamPool[idx % autoCamPool.length],
+      emphasisMode: s.emphasisMode || autoEmphPool[idx % autoEmphPool.length],
       imageFit: s.imageFit || 'stage',
       recordingPath: rec,
       audioDuration: dur,
@@ -533,7 +536,7 @@ async function toolSaveLessonPackage(args) {
   if (pkg.visualTheme) state.visualTheme = String(pkg.visualTheme);
   if (pkg.aspectRatio) state.aspectRatio = pkg.aspectRatio;
   if (pkg.subtitleStyle) state.subtitleStyle = String(pkg.subtitleStyle);
-  if (pkg.defaultTransition) state.transition = pkg.defaultTransition;
+  state.transition = pkg.defaultTransition || state.transition || 'auto';
   state.useTemplateOverride = false;
   state.scenes = newScenes;
   state.approved = false;
@@ -2464,7 +2467,7 @@ rl.on('line', async (raw) => {
           'Bạn đang kết nối với plugin Trợ Lý Dựng Video (v3.0).',
           '1) TỰ ĐỘNG HIỂU YÊU CẦU TỰ NHIÊN: Khi người dùng nhắc/gắn plugin này và yêu cầu tạo video, biên tập kịch bản, sửa cảnh, vẽ sơ đồ SVG, đọc tài liệu hoặc xuất MP4 bằng ngôn ngữ tự nhiên (không cần gọi tên hàm), hãy tự động dùng các công cụ MCP: gọi get_project() (hoặc read_document()) trước -> tự biên tập nội dung/SVG bằng AI của ứng dụng chat (tận dụng quota gói của người dùng) -> lưu bằng save_lesson_package() hoặc update_slide() -> gọi ngay open_studio() (hoặc render_video() nếu được yêu cầu xuất MP4).',
           '2) KHÓA BẢO VỆ CẤU TRÚC PLUGIN (TUYỆT ĐỐI): Không bao giờ tự ý sửa, xóa, đổi tên hay chỉnh code/thư mục của plugin (server/, ui/, studio.html, skills/, rules/, plugin.json, mcp_config.json, install.mjs, package.json) khi người dùng chỉ yêu cầu làm/sửa nội dung video hoặc kịch bản. Chỉ sửa mã nguồn plugin khi người dùng yêu cầu rõ ràng việc lập trình/sửa plugin.',
-          '3) CHUẨN NỘI DUNG: Title 4–7 từ, 2–3 points <= 48 ký tự, lời thoại văn nói tiếng Việt tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với points và SVG data-step, tuyệt đối không dùng màu tím/violet trong SVG. Với video thường/YouTube, áp dụng skill kich-ban-giu-chan-youtube (Hook 15s vào thẳng vấn đề, phối đa dạng không lặp mẫu: strike-replace, step-roadmap, versus-bars, metric-gauge, chat-mockup, svg-flowchart, documentary-stage). Nếu người dùng chọn hoặc yêu cầu phong cách "Toàn Bộ Lịch Sử", dùng visualTheme="paper_dossier" và 4 mẫu paper-stat-callout, paper-monochrome-map, paper-quote-strip, paper-archival-photo theo skill phong-cach-toan-bo-lich-su.',
+          '3) ĐẠO DIỄN AI TOÀN NĂNG NGAY TỪ ĐẦU: Khi người dùng yêu cầu tạo hoặc biên tập video, TỰ ĐỘNG áp dụng trọn bộ kỹ thuật cuốn hút ngay từ đầu mà không bắt họ chọn mẫu: (a) Hook 15s mở đầu vào thẳng nghịch lý/vấn đề, nối mạch bằng "nhưng/vì vậy"; (b) tự do sáng tác htmlSlide HTML5/CSS3 + SVG chuyển động (data-draw="1", data-step="0..3") riêng cho từng cảnh (hoặc dùng image-generator tạo ảnh minh họa cho các cảnh mở đầu/cao trào gắn qua imagePath + broll-cinema/screen-spotlight), tuyệt đối cấm màu tím; (c) phối đa dạng cameraMove (punch_in, push_in, pan_right, pull_out, dutch_tilt), emphasisMode (punch_zoom, spotlight, dim_focus, marker_highlight với ==từ khóa==) và defaultTransition="auto"; (d) giữ nguyên lời thoại người dùng đã chỉnh nếu họ chỉ yêu cầu sửa hình/phong cách; Title 4–7 từ, 2–3 points <= 48 ký tự, lời thoại văn nói tự nhiên không viết tắt/không thẻ [nghỉ] khớp 1–1 với hình. Nếu người dùng yêu cầu phong cách "Toàn Bộ Lịch Sử", dùng visualTheme="paper_dossier" theo skill phong-cach-toan-bo-lich-su.',
         ].join(' '),
       });
     } else if (method === 'tools/list') {

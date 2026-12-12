@@ -182,7 +182,7 @@ const html = `<!DOCTYPE html>
   .vtone-btn.active { background: var(--orange-soft); border-color: var(--orange); color: var(--orange-ink); font-weight: 700; }
 
   label { font-size: 11px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
-  input[type="text"], input[type="password"], select, textarea { width: 100%; background: var(--input-bg); color: var(--ink); border: 1px solid var(--input-border); border-radius: 8px; padding: 8px 10px; font-family: inherit; font-size: 12px; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
+  input[type="text"], input[type="password"], select, textarea { width: 100%; background: var(--input-bg); color: var(--ink); border: 1px solid var(--input-border); border-radius: 8px; padding: 8px 10px; font-family: inherit; font-size: 12px; outline: none; transition: border-color .15s, box-shadow .15s; }
   input:focus, select:focus, textarea:focus { border-color: var(--orange); background: var(--input-focus); box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.16); }
   textarea { resize: none; min-height: 76px; line-height: 1.55; }
   .badge { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
@@ -864,53 +864,6 @@ const html = `<!DOCTYPE html>
                   </div>
                 </div>
                 <div>
-                  <label>Chọn nhanh 1 chạm (Cài sẵn màu + giọng + nhạc)</label>
-                  <div class="preset-cards">
-                    <button type="button" class="preset-card" id="btn-preset-tbls" title="Giấy nhăn xám, bút dạ quang vàng, thanh đỏ, giọng trầm & nhạc điện ảnh">
-                      <strong>📰 Toàn Bộ Lịch Sử</strong>
-                      <span>Giấy nhăn · Vàng · Đỏ</span>
-                    </button>
-                    <button type="button" class="preset-card" id="btn-preset-documentary" title="Nền tối Obsidian, ánh cam hổ phách, giọng trầm & nhạc điện ảnh">
-                      <strong>🎬 Phim Tài Liệu Tối</strong>
-                      <span>Obsidian · Hổ phách · Sâu</span>
-                    </button>
-                  </div>
-                  <div class="preset-cards" style="margin-top:6px">
-                    <button type="button" class="preset-card" id="btn-preset-ytpro" style="border-color:rgba(20,184,166,0.45)" title="Phối 5 Shot động mới (Gạch bỏ, Cột so sánh, Đồng hồ đo, Chat AI, Lộ trình) & chuyển động mượt HyperFrames">
-                      <strong>🚀 YouTube Giữ Chân</strong>
-                      <span>5 Shot động · Không lặp</span>
-                    </button>
-                    <button type="button" class="preset-card" id="btn-preset-cinema-pro" style="border-color:rgba(249,115,22,0.55)" title="Phối B-Roll, Tiêu điểm Zoom, góc máy đa dạng (Push-in, Punch-in, Pan), chuyển cảnh mượt & Whoosh SFX">
-                      <strong>🎥 Đạo Diễn Điện Ảnh Pro</strong>
-                      <span>Zoom máy · Whoosh SFX</span>
-                    </button>
-                  </div>
-                </div>
-                <div class="grid-2">
-                  <div>
-                    <label>Góc máy quay (Cảnh này)</label>
-                    <select id="ed-camera-move" style="height:28px;padding:0 8px;font-size:11px">
-                      <option value="auto">Tự động phối theo cảnh</option>
-                      <option value="push_in">Đẩy vào chậm (Push-In)</option>
-                      <option value="pull_out">Lùi ra mở rộng (Pull-Out)</option>
-                      <option value="punch_in">Phóng nhấn điểm rơi (Punch-In)</option>
-                      <option value="pan_left">Lia máy sang trái (Pan Left)</option>
-                      <option value="pan_right">Lia máy sang phải (Pan Right)</option>
-                      <option value="dutch_tilt">Nghiêng góc kịch tính (Tilt)</option>
-                      <option value="static">Đứng yên (Static)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label>Kiểu nhấn mạnh</label>
-                    <select id="ed-emphasis-mode" style="height:28px;padding:0 8px;font-size:11px">
-                      <option value="spotlight">Tô sáng thẻ đang đọc</option>
-                      <option value="punch_zoom">Phóng to thẻ điểm rơi</option>
-                      <option value="marker_highlight">Bút dạ quang (==từ khóa==)</option>
-                      <option value="dim_focus">Làm mờ phần còn lại</option>
-                    </select>
-                  </div>
-                </div>
-                <div>
                   <label>Khung hình Video</label>
                   <div class="ar-pill-group" style="width:100%;justify-content:space-between" title="Khung hình Video">
                     <button type="button" class="ar-btn active" data-ar="16:9" style="flex:1;justify-content:center">16:9 Ngang</button>
@@ -921,18 +874,50 @@ const html = `<!DOCTYPE html>
                 </div>
                 <div class="section-box" style="border-color:var(--chat-dock-border);background:var(--chat-dock-bg)">
                   <div class="row-between">
-                    <label style="margin:0;color:var(--orange-ink)">✨ AI Tự Thiết Kế Cảnh (Không giới hạn mẫu)</label>
-                    <span class="badge" id="ai-design-badge" style="font-size:9.5px">Tự do sáng tạo</span>
+                    <label style="margin:0;color:var(--orange-ink)">✨ Đạo Diễn AI Toàn Năng (Quota Gói)</label>
+                    <span class="badge" id="ai-design-badge" style="font-size:9.5px">Tự động 100%</span>
                   </div>
-                  <textarea id="ai-design-input" spellcheck="false" style="height:64px;min-height:64px" placeholder="VD: tạo cảnh điện ảnh mô phỏng quy trình bằng sơ đồ động, zoom cận cảnh điểm chốt…"></textarea>
-                  <div class="row" style="gap:6px">
-                    <button type="button" class="btn btn-sm btn-primary" id="btn-ai-design-scene" style="flex:1" title="Gửi yêu cầu sang Khung Chat để AI tự thiết kế lại riêng cảnh này bằng HTML5/SVG">💬 AI sửa cảnh này</button>
-                    <button type="button" class="btn btn-sm btn-teal" id="btn-ai-design-all" style="flex:1" title="AI tự thiết kế lại hình ảnh & chuyển động cho toàn bộ các cảnh">✨ AI thiết kế cả bài</button>
-                  </div>
+                  <div class="hint" style="font-size:10.5px">AI tự đọc dữ liệu, tự vẽ hình &amp; sơ đồ động, tự chọn góc quay, zoom nhấn, chuyển cảnh mượt và Whoosh SFX.</div>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-ai-design-all" style="width:100%" title="AI tự thiết kế trọn bộ hình ảnh, minh họa, góc máy & chuyển động cuốn hút cho cả bài">✨ AI Tự Dựng Trọn Bộ Video Cuốn Hút</button>
+                  <textarea id="ai-design-input" spellcheck="false" style="height:58px;min-height:58px" placeholder="Cần chỉnh gì riêng cho cảnh này? VD: thêm biểu đồ so sánh, zoom cận cảnh, đổi phong cách lịch sử…"></textarea>
+                  <button type="button" class="btn btn-sm btn-teal" id="btn-ai-design-scene" style="width:100%" title="Gửi yêu cầu sang Khung Chat để AI sửa riêng cảnh đang chọn">💬 AI sửa riêng cảnh này</button>
                 </div>
                 <details class="adv-group">
-                  <summary><span>Chọn mẫu có sẵn &amp; Tùy chỉnh nâng cao</span><span class="hint" style="font-size:10px">Mở rộng</span></summary>
+                  <summary><span>Tùy chỉnh thủ công (Góc máy, Nhấn mạnh, Mẫu sẵn…)</span><span class="hint" style="font-size:10px">Mở rộng</span></summary>
                   <div style="display:flex;flex-direction:column;gap:8px">
+                    <div class="grid-2">
+                      <div>
+                        <label>Góc máy quay (Cảnh này)</label>
+                        <select id="ed-camera-move" style="height:28px;padding:0 8px;font-size:11px">
+                          <option value="auto">Tự động phối theo cảnh</option>
+                          <option value="push_in">Đẩy vào chậm (Push-In)</option>
+                          <option value="pull_out">Lùi ra mở rộng (Pull-Out)</option>
+                          <option value="punch_in">Phóng nhấn điểm rơi (Punch-In)</option>
+                          <option value="pan_left">Lia máy sang trái (Pan Left)</option>
+                          <option value="pan_right">Lia máy sang phải (Pan Right)</option>
+                          <option value="dutch_tilt">Nghiêng góc kịch tính (Tilt)</option>
+                          <option value="static">Đứng yên (Static)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label>Kiểu nhấn mạnh</label>
+                        <select id="ed-emphasis-mode" style="height:28px;padding:0 8px;font-size:11px">
+                          <option value="spotlight">Tô sáng thẻ đang đọc</option>
+                          <option value="punch_zoom">Phóng to thẻ điểm rơi</option>
+                          <option value="marker_highlight">Bút dạ quang (==từ khóa==)</option>
+                          <option value="dim_focus">Làm mờ phần còn lại</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label>Phong cách cài sẵn nhanh (Tùy chọn)</label>
+                      <div class="preset-cards">
+                        <button type="button" class="preset-card" id="btn-preset-tbls"><strong>📰 Toàn Bộ Lịch Sử</strong><span>Giấy nhăn · Vàng · Đỏ</span></button>
+                        <button type="button" class="preset-card" id="btn-preset-documentary"><strong>🎬 Phim Tài Liệu Tối</strong><span>Obsidian · Hổ phách</span></button>
+                        <button type="button" class="preset-card" id="btn-preset-ytpro"><strong>🚀 YouTube Giữ Chân</strong><span>5 Shot động</span></button>
+                        <button type="button" class="preset-card" id="btn-preset-cinema-pro"><strong>🎥 Đạo Diễn Pro</strong><span>Zoom · Whoosh SFX</span></button>
+                      </div>
+                    </div>
                     <div>
                       <label>Mẫu bố cục dựng sẵn (Tùy chọn)</label>
                       <div class="tpl-grid" id="tpl-grid"></div>
