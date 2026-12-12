@@ -97,9 +97,9 @@ const html = `<!DOCTYPE html>
   .icon-btn { width: 30px; height: 30px; padding: 0; }
 
   label { font-size: 11px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
-  input[type="text"], input[type="password"], select, textarea { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; font-family: inherit; font-size: 12px; outline: none; }
-  input:focus, select:focus, textarea:focus { border-color: var(--orange); }
-  textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+  input[type="text"], input[type="password"], select, textarea { width: 100%; background: #0d1017; color: var(--ink); border: 1px solid #262d3d; border-radius: 8px; padding: 8px 10px; font-family: inherit; font-size: 12px; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--orange); background: #0b0e14; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.16); }
+  textarea { resize: none; min-height: 76px; line-height: 1.55; }
   .badge { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
   .badge-ok { background: var(--teal-soft); border-color: rgba(20,184,166,0.35); color: #5eead4; }
   .badge-orange { background: var(--orange-soft); border-color: rgba(249,115,22,0.35); color: #fdba74; }
@@ -321,6 +321,7 @@ const html = `<!DOCTYPE html>
   .section-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 7px; }
   details.adv-group { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
   details.adv-group summary { font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.adv-group summary::-webkit-details-marker { display: none; }
   details.adv-group summary:hover { color: var(--ink); }
   details.adv-group[open] summary { color: var(--ink); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 
@@ -397,7 +398,7 @@ const html = `<!DOCTYPE html>
           <div id="review-banner" class="info-banner warn" style="border-radius:0;padding:5px 12px;font-size:11px;flex-shrink:0">
             <span id="review-text">Kịch bản đang là bản nháp. Hãy biên tập rồi bấm Duyệt.</span>
             <div class="row" style="flex-shrink:0">
-              <button type="button" class="btn btn-sm btn-primary" id="btn-ai-rewrite-all" title="Tạo lệnh gửi Khung Chat để dùng Quota Gói ChatGPT/Antigravity biên tập toàn bộ rồi trả kết quả về Studio">💬 Biên tập bằng Quota Gói</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-ai-rewrite-all" title="Tạo lệnh gửi Khung Chat để dùng Quota Gói ChatGPT/Antigravity biên tập toàn bộ rồi trả kết quả về Studio"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Biên tập bằng Quota Gói</button>
               <button type="button" class="btn btn-sm btn-teal" id="btn-approve-script">Duyệt kịch bản</button>
             </div>
           </div>
@@ -453,24 +454,24 @@ const html = `<!DOCTYPE html>
               <div class="insp-pane active" id="insp-scene">
                 <div>
                   <label id="ed-slide-label">Phân cảnh 01 — Tiêu đề trên hình</label>
-                  <input type="text" id="ed-title" placeholder="Tiêu đề ngắn gọn (4–7 từ)" />
+                  <input type="text" id="ed-title" spellcheck="false" placeholder="Tiêu đề ngắn gọn (4–7 từ)" />
                 </div>
                 <div>
                   <label>Ý chính hiển thị trên hình (mỗi dòng 1 ý)</label>
-                  <textarea id="ed-points" style="min-height:46px" placeholder="VD: Con số hoặc ý chốt ngắn gọn"></textarea>
+                  <textarea id="ed-points" spellcheck="false" style="height:82px;min-height:82px" placeholder="VD: Con số hoặc ý chốt ngắn gọn"></textarea>
                 </div>
                 <div>
                   <div class="row-between" style="margin-bottom:4px">
                     <label style="margin:0">Lời thoại đọc</label>
                     <span class="hint" id="ed-script-stats" style="font-size:10.5px">0 từ · ~5s</span>
                   </div>
-                  <textarea id="ed-script" style="min-height:84px" placeholder="Viết lời thoại tự nhiên như đang kể chuyện…"></textarea>
+                  <textarea id="ed-script" spellcheck="false" style="height:118px;min-height:118px" placeholder="Viết lời thoại tự nhiên như đang kể chuyện…"></textarea>
                 </div>
-                <div class="ai-dock" id="chat-dock" style="border-radius:8px;border:1px solid rgba(249,115,22,0.35);padding:8px 9px;background:rgba(249,115,22,0.05)">
-                  <label style="margin:0 0 4px 0;color:#fdba74">Nhờ AI sửa cảnh này (Dùng Quota Gói)</label>
-                  <div class="row" style="flex-wrap:nowrap;gap:5px">
-                    <input type="text" id="chat-input" placeholder="VD: viết ngắn hơn, vẽ thêm sơ đồ…" style="flex:1" />
-                    <button type="button" class="btn btn-sm btn-primary" id="btn-chat-quota-scene" title="Gửi lệnh sang Khung Chat để dùng Quota Gói">💬 Gửi AI</button>
+                <div class="ai-dock" id="chat-dock" style="border-radius:8px;border:1px solid rgba(249,115,22,0.35);padding:9px;background:rgba(249,115,22,0.05)">
+                  <label style="margin:0 0 5px 0;color:#fdba74">Nhờ AI sửa cảnh này (Dùng Quota Gói)</label>
+                  <div class="row" style="flex-wrap:nowrap;gap:6px">
+                    <input type="text" id="chat-input" spellcheck="false" placeholder="Nhập yêu cầu sửa cảnh…" style="flex:1" />
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-chat-quota-scene" title="Gửi lệnh sang Khung Chat để dùng Quota Gói"><svg class="ico" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Gửi AI</button>
                   </div>
                 </div>
                 <details class="adv-group">
@@ -807,7 +808,7 @@ const html = `<!DOCTYPE html>
                       <button type="button" class="btn btn-sm" id="btn-ai-gen-all-imgs">🎨 AI Sinh ảnh mọi cảnh</button>
                     </div>
                     <div class="row" style="flex-wrap:nowrap;gap:5px">
-                      <input type="text" id="style-ai-input" placeholder="VD: vẽ sơ đồ SVG, dọc 9:16…" style="flex:1" />
+                      <input type="text" id="style-ai-input" spellcheck="false" placeholder="VD: vẽ sơ đồ SVG, dọc 9:16…" style="flex:1" />
                       <button type="button" class="btn btn-sm btn-primary" id="btn-style-ai-send">Tạo</button>
                     </div>
                   </div>
@@ -923,7 +924,7 @@ const html = `<!DOCTYPE html>
                 <button type="button" class="btn btn-sm" id="btn-exp-sel-all">Chọn hết</button>
                 <button type="button" class="btn btn-sm" id="btn-exp-sel-first2">2 cảnh đầu</button>
                 <button type="button" class="btn btn-sm" id="btn-exp-sel-clear">Bỏ chọn</button>
-                <input type="text" id="exp-scene-range" placeholder="VD: 1, 3-5" style="flex:1;min-width:95px;font-size:11px" title="Nhập số cảnh hoặc khoảng cảnh, ví dụ: 1, 3-5" />
+                <input type="text" id="exp-scene-range" spellcheck="false" placeholder="VD: 1, 3-5" style="flex:1;min-width:95px;font-size:11px" title="Nhập số cảnh hoặc khoảng cảnh, ví dụ: 1, 3-5" />
               </div>
               <div class="exp-chip-grid" id="exp-scene-chips"></div>
             </div>
@@ -972,7 +973,7 @@ const html = `<!DOCTYPE html>
               <div>
                 <label>Thư mục lưu file MP4 xuất ra</label>
                 <div class="row" style="flex-wrap:nowrap;gap:5px">
-                  <input type="text" id="exp-dir-input" placeholder="Đường dẫn thư mục lưu video MP4…" style="flex:1;font-size:11px;font-family:Consolas,monospace" />
+                  <input type="text" id="exp-dir-input" spellcheck="false" placeholder="Đường dẫn thư mục lưu video MP4…" style="flex:1;font-size:11px;font-family:Consolas,monospace" />
                   <button type="button" class="btn btn-sm btn-teal" id="btn-pick-exp-dir" title="Mở hộp thoại chọn thư mục lưu">📂 Chọn…</button>
                   <button type="button" class="btn btn-sm" id="btn-save-exp-dir">Lưu</button>
                   <button type="button" class="btn btn-sm" id="btn-open-exp-dir">Mở</button>
@@ -1070,7 +1071,7 @@ const html = `<!DOCTYPE html>
         </div>
         <div>
           <label>3. Mô tả nội dung &amp; yêu cầu của bạn</label>
-          <textarea id="creator-prompt" style="min-height:92px" placeholder="VD: Làm video lịch sử trận Bạch Đằng năm 938 hào hùng... hoặc: Giới thiệu quán cà phê rang xay thủ công, nhấn mạnh 3 ưu điểm..."></textarea>
+          <textarea id="creator-prompt" spellcheck="false" style="min-height:92px" placeholder="VD: Làm video lịch sử trận Bạch Đằng năm 938 hào hùng... hoặc: Giới thiệu quán cà phê rang xay thủ công, nhấn mạnh 3 ưu điểm..."></textarea>
         </div>
         <div class="grid-2">
           <div>
@@ -1099,7 +1100,7 @@ const html = `<!DOCTYPE html>
       <div class="modal-foot">
         <button type="button" class="btn btn-sm" id="btn-creator-cancel">Đóng</button>
         <button type="button" class="btn btn-sm" id="btn-creator-run" title="Chạy trực tiếp trong Studio bằng Gemini API Key rời hoặc bộ dựng cục bộ">⚡ Tạo nhanh (API Key)</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btn-creator-chat-quota" title="Tạo lệnh gửi sang Khung Chat để dùng trọn Quota Gói ChatGPT / Antigravity">💬 Gửi Khung Chat (Quota Gói)</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-creator-chat-quota" title="Tạo lệnh gửi sang Khung Chat để dùng trọn Quota Gói ChatGPT / Antigravity"><svg class="ico" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Gửi Khung Chat (Quota Gói)</button>
       </div>
     </div>
   </div>
