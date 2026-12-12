@@ -136,13 +136,17 @@ const html = `<!DOCTYPE html>
   .tl-toolbar { height: 30px; padding: 0 10px; background: #10131a; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
   .tl-zoom-wrap { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--muted); }
   .tl-zoom-wrap input { width: 68px; accent-color: var(--orange); cursor: pointer; }
-  .tl-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
-  .tl-headers { width: 54px; background: #10131a; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; user-select: none; }
-  .tl-h-cell { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 9.5px; font-weight: 800; color: var(--muted); border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .tl-scene-row { display: flex; flex: 1; min-height: 76px; overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .tl-sub-row { display: flex; align-items: stretch; flex-shrink: 0; background: #080a0e; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .tl-sub-row:last-child { border-bottom: none; }
+  .tl-headers { width: 68px; background: #10131a; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; user-select: none; }
+  .tl-h-cell { width: 68px; flex-shrink: 0; background: #10131a; border-right: 1px solid var(--border); display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 9.5px; font-weight: 800; color: var(--muted); user-select: none; }
+  .tl-headers .tl-h-cell { width: 100%; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.04); }
   .tl-h-ruler { height: 20px; font-family: Consolas, monospace; font-size: 9px; border-bottom: 1px solid var(--border); }
-  .tl-h-v1 { height: 56px; color: #fdba74; }
+  .tl-h-v1 { flex: 1; color: #fdba74; border-bottom: none !important; }
   .tl-h-a1 { height: 34px; color: #5eead4; }
-  .tl-h-a2 { height: 28px; color: #fcd34d; border-bottom: none; }
+  .tl-h-a2 { height: 30px; color: #fcd34d; }
 
   .tl-lanes { flex: 1; overflow-x: auto; overflow-y: hidden; position: relative; background: #080a0e; }
   .tl-lanes-inner { position: relative; min-width: 100%; height: 100%; display: flex; flex-direction: column; }
@@ -150,9 +154,9 @@ const html = `<!DOCTYPE html>
   .tl-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid #262d3d; font-family: Consolas, monospace; font-size: 9px; color: var(--muted); padding-left: 3px; line-height: 18px; pointer-events: none; user-select: none; }
   .tl-playhead { position: absolute; top: 0; bottom: 0; left: 6px; width: 2px; background: var(--orange); z-index: 20; pointer-events: none; }
   .tl-playhead::before { content: ''; position: absolute; top: 0; left: -4px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--orange); }
-  .tl-lane-v1 { height: 56px; display: flex; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; }
-  .tl-lane-a1 { height: 34px; padding: 4px 6px; display: flex; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; }
-  .tl-lane-a2 { height: 28px; padding: 3px 6px; display: flex; align-items: center; flex-shrink: 0; }
+  .tl-lane-v1 { flex: 1; min-height: 54px; display: flex; align-items: center; }
+  .tl-lane-a1 { flex: 1; min-width: 0; height: 34px; padding: 4px 8px; display: flex; align-items: center; }
+  .tl-lane-a2 { flex: 1; min-width: 0; height: 30px; padding: 3px 8px; display: flex; align-items: center; }
   .tl-audio-strip { width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 9px; border-radius: 5px; font-size: 10.5px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); min-width: 0; }
   .tl-audio-strip.voice { background: repeating-linear-gradient(90deg, rgba(20,184,166,0.16) 0 2px, rgba(20,184,166,0.06) 2px 5px); border-color: rgba(20,184,166,0.35); color: #5eead4; }
   .tl-audio-strip.bgm { background: repeating-linear-gradient(90deg, rgba(245,158,11,0.15) 0 2px, rgba(245,158,11,0.05) 2px 6px); border-color: rgba(245,158,11,0.32); color: #fcd34d; }
@@ -407,11 +411,11 @@ const html = `<!DOCTYPE html>
               </div>
               <div class="nle-transport">
                 <button type="button" class="btn btn-sm icon-btn" id="btn-prev-scene" title="Cảnh trước">⏮</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btn-play-pause" title="Phát / Tạm dừng">▶ Phát</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-play-pause" title="Xem trước chuyển động hình của cảnh này">▶ Xem hình</button>
                 <button type="button" class="btn btn-sm icon-btn" id="btn-next-scene" title="Cảnh tiếp">⏭</button>
                 <span id="playhead-time" style="font-size:10.5px;font-family:Consolas,monospace;color:var(--muted);min-width:78px;font-variant-numeric:tabular-nums">00:00 / 00:05</span>
                 <input type="range" id="playhead-slider" min="0" max="1000" value="0" />
-                <button type="button" class="btn btn-sm btn-teal" id="btn-quick-preview" title="Phát cảnh này kèm giọng đang chọn ở tab Giọng &amp; Nhạc">🔊 Nghe cảnh</button>
+                <button type="button" class="btn btn-sm btn-teal" id="btn-quick-preview" title="Phát cảnh này kèm giọng đọc đang chọn">🔊 Nghe có tiếng</button>
               </div>
               <audio id="script-preview-audio" controls style="width:100%;height:30px;display:none;flex-shrink:0"></audio>
 
@@ -826,7 +830,7 @@ const html = `<!DOCTYPE html>
               <div class="row" style="gap:8px;min-width:0;flex:1;justify-content:center">
                 <span class="hint" id="timeline-summary" style="font-weight:700;color:var(--ink);font-size:10.5px;flex-shrink:0">Tổng: 00:00 · 0 cảnh</span>
                 <div class="tl-prosody-bar" id="tl-prosody-bar">
-                  <span class="hint" id="tl-po-hint" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">💡 Bấm vào từng câu ở thanh A1 để chỉnh chỗ Nhấn &amp; Ngắt nghỉ</span>
+                  <span class="hint" id="tl-po-hint" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">💡 Bấm từng câu bên dưới để chỉnh Nhấn giọng &amp; Ngắt nghỉ cho cảnh đang chọn</span>
                   <div id="tl-po-controls" style="display:none;align-items:center;gap:4px">
                     <span id="tl-po-label" style="font-size:10px;font-weight:800;color:var(--orange);white-space:nowrap">Câu #1</span>
                     <select id="tl-po-tone" title="Chọn sắc thái đọc cho câu này">
@@ -855,30 +859,36 @@ const html = `<!DOCTYPE html>
               </div>
             </div>
             <div class="tl-body">
-              <div class="tl-headers">
-                <div class="tl-h-cell tl-h-ruler">TIME</div>
-                <div class="tl-h-cell tl-h-v1">V1</div>
-                <div class="tl-h-cell tl-h-a1">A1</div>
-                <div class="tl-h-cell tl-h-a2">A2</div>
-              </div>
-              <div class="tl-lanes" id="tl-lanes">
-                <div class="tl-lanes-inner" id="tl-lanes-inner">
-                  <div class="tl-ruler" id="tl-ruler" title="Bấm để nhảy tới vị trí thời gian"></div>
-                  <div class="tl-playhead" id="tl-playhead"></div>
-                  <div class="tl-lane-v1"><div class="scene-strip" id="slide-list"></div></div>
-                  <div class="tl-lane-a1">
-                    <div class="tl-clause-strip" id="tl-clause-strip" title="Bấm vào từng câu để tùy chỉnh nhấn giọng &amp; ngắt nghỉ">
-                      <span class="hint" style="font-size:10px;padding:0 6px">Chưa có lời thoại để chia câu nhấn nhá</span>
-                    </div>
+              <div class="tl-scene-row">
+                <div class="tl-headers">
+                  <div class="tl-h-cell tl-h-ruler">MỐC</div>
+                  <div class="tl-h-cell tl-h-v1">Cảnh</div>
+                </div>
+                <div class="tl-lanes" id="tl-lanes">
+                  <div class="tl-lanes-inner" id="tl-lanes-inner">
+                    <div class="tl-ruler" id="tl-ruler" title="Bấm để nhảy tới vị trí thời gian"></div>
+                    <div class="tl-playhead" id="tl-playhead"></div>
+                    <div class="tl-lane-v1"><div class="scene-strip" id="slide-list"></div></div>
                   </div>
-                  <div class="tl-lane-a2">
-                    <div class="tl-audio-strip bgm" id="tl-bgm-strip" title="Bấm để mở cài đặt nhạc nền">
-                      <span style="white-space:nowrap">A2 · Nhạc: <strong id="bgm-summary-badge">Trầm ấm</strong></span>
-                      <div class="tl-bgm-controls" id="tl-bgm-controls">
-                        <input type="range" id="tl-bgm-vol" min="0" max="100" step="2" value="42" title="Chỉnh âm lượng nhạc nền" />
-                        <span id="tl-bgm-vol-val" style="font-size:10px;font-family:Consolas,monospace;min-width:28px;text-align:right">42%</span>
-                        <button type="button" class="btn btn-sm" id="btn-tl-bgm-play" style="height:20px;padding:0 6px;font-size:10px" title="Nghe thử nhạc nền ngay">🎵 Nghe</button>
-                      </div>
+                </div>
+              </div>
+              <div class="tl-sub-row">
+                <div class="tl-h-cell tl-h-a1" id="tl-clause-row-label" title="Các câu nói của cảnh đang chọn">Câu #01</div>
+                <div class="tl-lane-a1">
+                  <div class="tl-clause-strip" id="tl-clause-strip" title="Bấm vào từng câu để tùy chỉnh nhấn giọng &amp; ngắt nghỉ">
+                    <span class="hint" style="font-size:10px;padding:0 6px">Chưa có lời thoại để chia câu nhấn nhá</span>
+                  </div>
+                </div>
+              </div>
+              <div class="tl-sub-row">
+                <div class="tl-h-cell tl-h-a2" title="Âm lượng nhạc nền toàn bài">Nhạc</div>
+                <div class="tl-lane-a2">
+                  <div class="tl-audio-strip bgm" id="tl-bgm-strip" title="Bấm để mở cài đặt nhạc nền">
+                    <span style="white-space:nowrap">Nhạc nền: <strong id="bgm-summary-badge">Trầm ấm</strong></span>
+                    <div class="tl-bgm-controls" id="tl-bgm-controls">
+                      <input type="range" id="tl-bgm-vol" min="0" max="100" step="2" value="42" title="Chỉnh âm lượng nhạc nền" />
+                      <span id="tl-bgm-vol-val" style="font-size:10px;font-family:Consolas,monospace;min-width:28px;text-align:right">42%</span>
+                      <button type="button" class="btn btn-sm" id="btn-tl-bgm-play" style="height:20px;padding:0 6px;font-size:10px" title="Nghe thử nhạc nền ngay">🎵 Nghe</button>
                     </div>
                   </div>
                 </div>

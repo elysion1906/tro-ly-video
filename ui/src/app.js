@@ -254,7 +254,7 @@ function stopAllPreviewAudio(keepAutoAdvance = false) {
       try { el.pause(); } catch {}
     }
   });
-  if ($('btn-play-pause')) $('btn-play-pause').textContent = '▶ Phát';
+  if ($('btn-play-pause')) $('btn-play-pause').textContent = '▶ Xem hình';
 }
 
 function fileToBase64(file) {
@@ -452,6 +452,10 @@ function updateProsodyBar(sc) {
 }
 
 function renderClauseTrack(sc) {
+  if ($('tl-clause-row-label')) {
+    const n = String(sc?.number || currentSlideNum || 1).padStart(2, '0');
+    $('tl-clause-row-label').textContent = `Câu #${n}`;
+  }
   const strip = $('tl-clause-strip');
   if (!strip) return;
   const clauses = splitSceneClausesClient(sc?.script || '');
@@ -1320,7 +1324,7 @@ async function advanceOrFinishPlayback() {
     }
     autoPlayAllScenes = false;
   }
-  if ($('btn-play-pause')) $('btn-play-pause').textContent = '▶ Phát';
+  if ($('btn-play-pause')) $('btn-play-pause').textContent = '▶ Xem hình';
   const sh = $('slide-shadow-host')?.shadowRoot;
   if (sh) applyRestingFrame(sh);
 }
@@ -2469,7 +2473,7 @@ function bindEvents() {
     const t = (Number($('playhead-slider').value) / 1000) * monitorDuration;
     monitorPlaying = false;
     previewAtRest = false;
-    $('btn-play-pause').textContent = '▶ Phát';
+    $('btn-play-pause').textContent = '▶ Xem hình';
     if (activeSceneAudioEl) {
       activeSceneAudioEl.pause();
       activeSceneAudioEl.currentTime = Math.min(t, activeSceneAudioEl.duration || t);
@@ -2512,7 +2516,7 @@ function bindEvents() {
         activeSceneAudioEl = new Audio(activeSceneAudioUrl);
         activeSceneAudioEl.onended = () => {
           monitorPlaying = false;
-          $('btn-play-pause').textContent = '▶ Phát';
+          $('btn-play-pause').textContent = '▶ Xem hình';
           const sh = $('slide-shadow-host')?.shadowRoot;
           if (sh) applyRestingFrame(sh);
         };
