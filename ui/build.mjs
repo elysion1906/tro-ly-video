@@ -295,8 +295,33 @@ const html = `<!DOCTYPE html>
   .exp-scene-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 11px; cursor: pointer; max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .exp-scene-chip:hover { border-color: var(--border-strong); color: var(--ink); }
   .exp-scene-chip.active { border-color: var(--orange); background: var(--orange-soft); color: #fde68a; font-weight: 700; }
+
+  .welcome-card { max-width: 560px; margin: auto; background: linear-gradient(160deg, #131722 0%, #0d1017 100%); border: 1px solid var(--border-strong); border-radius: 14px; padding: 26px 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+  .welcome-title { font-size: 17px; font-weight: 800; color: var(--ink); letter-spacing: -0.2px; }
+  .welcome-sub { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: -10px; }
+  .welcome-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .welcome-tile { text-align: left; padding: 14px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; gap: 5px; transition: border-color .15s, transform .15s, background .15s; }
+  .welcome-tile:hover { border-color: var(--orange); background: #1e2430; transform: translateY(-1px); }
+  .welcome-tile.teal:hover { border-color: var(--teal); }
+  .welcome-tile strong { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .welcome-tile span { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .step-guide-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+  .step-pill { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: #cbd5e1; }
+  .step-num-dot { width: 18px; height: 18px; border-radius: 999px; background: var(--orange-soft); border: 1px solid rgba(249,115,22,0.45); color: #fdba74; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+
+  .preset-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .preset-card { text-align: left; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; gap: 2px; transition: border-color .15s, background .15s; }
+  .preset-card:hover { border-color: var(--orange); background: #1f2532; }
+  .preset-card strong { font-size: 11.5px; font-weight: 700; color: var(--ink); }
+  .preset-card span { font-size: 10px; color: var(--muted); line-height: 1.3; }
+  .section-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 7px; }
+  details.adv-group { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  details.adv-group summary { font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.adv-group summary:hover { color: var(--ink); }
+  details.adv-group[open] summary { color: var(--ink); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
   @media (max-width: 560px) {
-    .ar-grid, .tpl-grid, .grid-2, .spec-grid, .stage-grid { grid-template-columns: 1fr; }
+    .ar-grid, .tpl-grid, .grid-2, .spec-grid, .stage-grid, .welcome-grid, .preset-cards { grid-template-columns: 1fr; }
     #btn-toggle-chat { display: inline-flex; }
     .ai-dock.mobile-hidden { display: none !important; }
   }
@@ -311,26 +336,18 @@ const html = `<!DOCTYPE html>
         <div class="hdr-title" id="hdr-title">Trợ Lý Dựng Video</div>
         <div class="hdr-meta" id="hdr-meta">16:9 · 0 phân cảnh · Toàn Nguyễn</div>
       </div>
-      <div class="row" style="gap:4px;margin-left:4px">
-        <input type="file" id="file-doc" accept=".pptx,.ppt,.docx,.doc,.pdf,.txt,.md,.json" hidden />
-        <button type="button" class="btn btn-sm" id="btn-upload-doc" title="Tải tài liệu PPT / Word / PDF">Tải file</button>
-        <button type="button" class="btn btn-sm btn-teal" id="btn-ai-make" title="Tạo Video AI từ mô tả văn bản hoặc tài liệu">✨ Tạo Video AI</button>
-        <button type="button" class="btn btn-sm btn-danger" id="btn-reset-project" title="Xóa trắng toàn bộ phân cảnh cũ để tạo dự án mới">Xóa trắng</button>
-        <span class="badge" id="source-badge" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Chưa chọn file</span>
-      </div>
+      <span class="badge" id="source-badge" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Chưa chọn file</span>
     </div>
     <div class="top-actions">
-      <div class="ar-pill-group" title="Khung hình Video">
-        <button type="button" class="ar-btn active" data-ar="16:9">16:9</button>
-        <button type="button" class="ar-btn" data-ar="9:16">9:16</button>
-        <button type="button" class="ar-btn" data-ar="1:1">1:1</button>
-        <button type="button" class="ar-btn" data-ar="4:5">4:5</button>
-      </div>
-      <button type="button" class="btn btn-sm icon-btn" id="btn-refresh" title="Đồng bộ dữ liệu">↻</button>
+      <input type="file" id="file-doc" accept=".pptx,.ppt,.docx,.doc,.pdf,.txt,.md,.json" hidden />
+      <button type="button" class="btn btn-sm" id="btn-upload-doc" title="Tải tài liệu PowerPoint, Word hoặc PDF">📄 Tải file</button>
+      <button type="button" class="btn btn-sm btn-teal" id="btn-ai-make" title="Tạo Video mới từ ý tưởng hoặc tài liệu">✨ Tạo Video</button>
       <div class="mode-switch" id="studio-stepper">
-        <button type="button" class="step-tab active" data-step="edit">Dựng phim</button>
-        <button type="button" class="step-tab" data-step="export">Xuất MP4</button>
+        <button type="button" class="step-tab active" data-step="edit">1. Dựng phim</button>
+        <button type="button" class="step-tab" data-step="export">2. Xuất MP4</button>
       </div>
+      <button type="button" class="btn btn-sm icon-btn" id="btn-refresh" title="Đồng bộ dữ liệu mới từ Khung Chat">↻</button>
+      <button type="button" class="btn btn-sm icon-btn btn-danger" id="btn-reset-project" title="Xóa trắng toàn bộ để tạo dự án mới">🗑</button>
     </div>
   </header>
 
@@ -348,8 +365,28 @@ const html = `<!DOCTYPE html>
     <div id="view-studio" class="view-pane active">
       <!-- STEP 01: DESKTOP PRO NLE WORKSPACE -->
       <section id="step-edit" class="step-pane active">
-        <div class="card" id="empty-edit-card" style="display:none;margin:16px;align-items:center;text-align:center;padding:32px">
-          <div class="hint">Chưa có phân cảnh nào. Kéo thả file PPT / Word / PDF vào đây hoặc bấm <strong>Tải file</strong> trên thanh công cụ.</div>
+        <div id="empty-edit-card" style="display:none;flex:1;padding:20px;align-items:center;justify-content:center">
+          <div class="welcome-card">
+            <div class="welcome-title">Bắt đầu tạo Video trong 3 bước</div>
+            <div class="welcome-sub">Chọn tài liệu có sẵn hoặc gõ ý tưởng ngắn — AI dùng Quota Gói viết kịch bản &amp; dựng cảnh, bạn chỉ việc xem trước và xuất MP4.</div>
+            <div class="welcome-grid">
+              <button type="button" class="welcome-tile" id="btn-welcome-upload">
+                <strong>📄 Tải tài liệu sẵn có</strong>
+                <span>Chọn hoặc kéo thả file PowerPoint (.pptx/.ppt), Word (.docx), PDF.</span>
+              </button>
+              <button type="button" class="welcome-tile teal" id="btn-welcome-create">
+                <strong>✨ Tạo mới từ ý tưởng</strong>
+                <span>Chọn phong cách Toàn Bộ Lịch Sử, Video Essay, Shorts 9:16…</span>
+              </button>
+            </div>
+            <div class="step-guide-bar">
+              <span class="step-pill"><span class="step-num-dot">1</span> Chọn file / ý tưởng</span>
+              <span>→</span>
+              <span class="step-pill"><span class="step-num-dot">2</span> AI dựng cảnh &amp; giọng đọc</span>
+              <span>→</span>
+              <span class="step-pill"><span class="step-num-dot">3</span> Xem &amp; Xuất MP4</span>
+            </div>
+          </div>
         </div>
 
         <div class="nle-workspace" id="editor-wrap">
@@ -403,7 +440,7 @@ const html = `<!DOCTYPE html>
             <aside class="nle-inspector" id="nle-inspector">
               <div class="insp-tabs">
                 <button type="button" class="insp-tab active" data-insp="scene"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>Nội dung</button>
-                <button type="button" class="insp-tab" data-insp="style"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Giao diện</button>
+                <button type="button" class="insp-tab" data-insp="style"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Phong cách</button>
                 <button type="button" class="insp-tab" data-insp="voice"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>Giọng &amp; Nhạc</button>
               </div>
               <div class="insp-scroll">
@@ -411,63 +448,66 @@ const html = `<!DOCTYPE html>
               <!-- TAB 1: NỘI DUNG -->
               <div class="insp-pane active" id="insp-scene">
                 <div>
-                  <label id="ed-slide-label">Phân cảnh 01 — Tiêu đề</label>
-                  <input type="text" id="ed-title" placeholder="Tiêu đề hiển thị trên khung hình" />
+                  <label id="ed-slide-label">Phân cảnh 01 — Tiêu đề trên hình</label>
+                  <input type="text" id="ed-title" placeholder="Tiêu đề ngắn gọn (4–7 từ)" />
                 </div>
                 <div>
-                  <label>Ý chính trên màn hình (mỗi dòng 1 ý)</label>
-                  <textarea id="ed-points" style="min-height:48px"></textarea>
+                  <label>Ý chính hiển thị trên hình (mỗi dòng 1 ý)</label>
+                  <textarea id="ed-points" style="min-height:46px" placeholder="VD: Con số hoặc ý chốt ngắn gọn"></textarea>
                 </div>
                 <div>
                   <div class="row-between" style="margin-bottom:4px">
-                    <div class="row" style="gap:8px">
-                      <label style="margin:0">Lời thoại kể chuyện</label>
-                      <span class="hint" id="ed-script-stats" style="font-size:10.5px">0 từ · ~5s</span>
-                    </div>
-                    <div class="row" style="gap:4px">
-                      <input type="file" id="file-slide-rec" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden />
-                      <button type="button" class="btn btn-sm" id="btn-toggle-tp" title="Mở máy nhắc chữ thu giọng cảnh này">Thu giọng</button>
-                      <button type="button" class="btn btn-sm" id="btn-attach-rec" title="Tải file ghi âm riêng cho cảnh này">Tải giọng</button>
-                    </div>
+                    <label style="margin:0">Lời thoại đọc</label>
+                    <span class="hint" id="ed-script-stats" style="font-size:10.5px">0 từ · ~5s</span>
                   </div>
-                  <textarea id="ed-script" style="min-height:78px"></textarea>
-                  <div class="row-between" style="margin-top:6px">
-                    <select id="ed-transition" style="width:auto;height:27px;padding:0 8px;font-size:11px">
-                      <option value="default">Chuyển cảnh mặc định</option>
-                      <option value="fade">Hòa tan mượt</option>
-                      <option value="smoothleft">Trượt ngang mượt</option>
-                      <option value="smoothup">Trượt lên mượt</option>
-                      <option value="circleopen">Mở vòng tròn</option>
-                      <option value="zoomin">Zoom vào</option>
-                      <option value="dissolve">Hạt tan</option>
-                    </select>
-                    <span class="hint" id="ed-rec-info"></span>
-                  </div>
+                  <textarea id="ed-script" style="min-height:84px" placeholder="Viết lời thoại tự nhiên như đang kể chuyện…"></textarea>
                 </div>
-                <div style="border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--bg);display:flex;flex-direction:column;gap:5px">
-                  <div class="row-between">
-                    <label style="margin:0">Hình ảnh minh họa cảnh</label>
-                    <span class="hint" id="ed-img-status" style="font-size:10px">Chưa có ảnh</span>
-                  </div>
-                  <div class="row" style="gap:5px">
-                    <input type="file" id="file-scene-img" accept="image/*,.png,.jpg,.jpeg,.webp" hidden />
-                    <button type="button" class="btn btn-sm" id="btn-upload-scene-img">🖼️ Tải ảnh cảnh</button>
-                    <button type="button" class="btn btn-sm btn-teal" id="btn-ai-gen-img" title="Nhờ AI tạo ảnh minh họa điện ảnh cho cảnh này">🎨 AI Sinh Ảnh</button>
-                    <button type="button" class="btn btn-sm btn-danger" id="btn-clear-scene-img" style="display:none" title="Xóa ảnh minh họa của cảnh này">✕ Xóa</button>
-                  </div>
-                </div>
-                <div class="ai-dock" id="chat-dock" style="border-radius:8px;border:1px solid var(--border);padding:8px">
-                  <div class="row-between" style="margin-bottom:4px">
-                    <label style="margin:0">Chỉnh Cảnh này bằng AI (Ưu tiên Quota Gói)</label>
-                    <button type="button" class="btn btn-sm" id="btn-ai-fix-slide" title="Viết lại nhanh bằng API Key rời hoặc bộ dựng cục bộ">Viết lại nhanh</button>
-                  </div>
-                  <div class="hint" style="font-size:10px;margin-bottom:5px">Tạo lệnh gửi Khung Chat để dùng Quota Gói → kết quả tự trả về cảnh này.</div>
+                <div class="ai-dock" id="chat-dock" style="border-radius:8px;border:1px solid rgba(249,115,22,0.35);padding:8px 9px;background:rgba(249,115,22,0.05)">
+                  <label style="margin:0 0 4px 0;color:#fdba74">Nhờ AI sửa cảnh này (Dùng Quota Gói)</label>
                   <div class="row" style="flex-wrap:nowrap;gap:5px">
-                    <input type="text" id="chat-input" placeholder="VD: viết ngắn gọn hơn, vẽ thêm sơ đồ…" style="flex:1" />
-                    <button type="button" class="btn btn-sm btn-primary" id="btn-chat-quota-scene" title="Tạo lệnh gửi sang Khung Chat để dùng Quota Gói ChatGPT / Antigravity">💬 Gửi Khung Chat</button>
-                    <button type="button" class="btn btn-sm" id="btn-chat-send" title="Chạy trực tiếp trong Studio bằng API Key rời">⚡ API Key</button>
+                    <input type="text" id="chat-input" placeholder="VD: viết ngắn hơn, vẽ thêm sơ đồ…" style="flex:1" />
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-chat-quota-scene" title="Gửi lệnh sang Khung Chat để dùng Quota Gói">💬 Gửi AI</button>
                   </div>
                 </div>
+                <details class="adv-group">
+                  <summary><span>Ảnh minh họa, Thu giọng &amp; Nâng cao</span><span class="hint" style="font-size:10px">Mở rộng</span></summary>
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <div class="section-box">
+                      <div class="row-between">
+                        <label style="margin:0">Ảnh minh họa cảnh</label>
+                        <span class="hint" id="ed-img-status" style="font-size:10px">Chưa có ảnh</span>
+                      </div>
+                      <div class="row" style="gap:5px">
+                        <input type="file" id="file-scene-img" accept="image/*,.png,.jpg,.jpeg,.webp" hidden />
+                        <button type="button" class="btn btn-sm" id="btn-upload-scene-img">🖼️ Tải ảnh</button>
+                        <button type="button" class="btn btn-sm btn-teal" id="btn-ai-gen-img" title="Nhờ AI tạo ảnh minh họa điện ảnh cho cảnh này">🎨 AI Sinh Ảnh</button>
+                        <button type="button" class="btn btn-sm btn-danger" id="btn-clear-scene-img" style="display:none">✕ Xóa</button>
+                      </div>
+                    </div>
+                    <div class="row" style="gap:5px">
+                      <input type="file" id="file-slide-rec" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden />
+                      <button type="button" class="btn btn-sm" id="btn-toggle-tp">🎤 Thu giọng cảnh</button>
+                      <button type="button" class="btn btn-sm" id="btn-attach-rec">📁 Tải file ghi âm</button>
+                      <span class="hint" id="ed-rec-info" style="font-size:10px"></span>
+                    </div>
+                    <div>
+                      <label>Hiệu ứng chuyển sang cảnh sau</label>
+                      <select id="ed-transition" style="height:28px;padding:0 8px;font-size:11px">
+                        <option value="default">Chuyển cảnh mặc định</option>
+                        <option value="fade">Hòa tan mượt</option>
+                        <option value="smoothleft">Trượt ngang mượt</option>
+                        <option value="smoothup">Trượt lên mượt</option>
+                        <option value="circleopen">Mở vòng tròn</option>
+                        <option value="zoomin">Zoom vào</option>
+                        <option value="dissolve">Hạt tan</option>
+                      </select>
+                    </div>
+                    <div class="row" style="gap:5px;padding-top:4px;border-top:1px solid var(--border)">
+                      <button type="button" class="btn btn-sm" id="btn-ai-fix-slide" title="Viết lại nhanh bằng API Key rời hoặc bộ dựng cục bộ">Viết lại nhanh (API rời)</button>
+                      <button type="button" class="btn btn-sm" id="btn-chat-send" title="Chạy lệnh ở ô trên bằng API Key rời">⚡ Chạy API Key</button>
+                    </div>
+                  </div>
+                </details>
               </div>
 
               <!-- TAB 2: VOICE & BGM -->
@@ -681,60 +721,93 @@ const html = `<!DOCTYPE html>
                     <option value="custom">Nhạc nền của tôi</option>
                     <option value="none">Không dùng nhạc nền</option>
                   </select>
-                  <div class="row" style="margin-top:6px">
-                    <input type="file" id="file-bgm" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden />
-                    <button type="button" class="btn btn-sm" id="btn-upload-bgm">Tải nhạc riêng</button>
-                    <span id="bgm-custom-name" class="hint" style="font-size:10.5px">Chưa có file nhạc riêng</span>
-                  </div>
                   <div style="margin-top:8px">
                     <div class="row-between" style="margin-bottom:3px">
-                      <label style="margin:0">Âm lượng nhạc nền (khi nói tự hạ êm)</label>
+                      <label style="margin:0">Âm lượng nhạc nền</label>
                       <button type="button" class="btn btn-sm btn-teal" id="btn-preview-bgm" style="height:22px;padding:0 8px;font-size:10px">🎵 Nghe nhạc</button>
                     </div>
                     <div class="range-row"><input type="range" id="bgm-vol-range" min="0" max="100" step="2" value="42" /><span class="range-val" id="val-bgm-vol">42%</span></div>
                     <audio id="bgm-only-audio" controls style="width:100%;height:30px;display:none;margin-top:4px"></audio>
                   </div>
-                  <label class="chk" style="margin-top:8px"><input type="checkbox" id="set-enhance" checked /> Bật lọc ồn &amp; chuẩn hóa âm lượng phòng thu</label>
-                  <label class="chk" style="margin-top:6px"><input type="checkbox" id="set-lock-single-voice" checked /> 🔒 Đồng bộ 1 giọng &amp; nhạc nền này cho toàn bộ các cảnh (không lẫn giọng)</label>
                 </div>
 
                 <div class="row-between">
-                  <button type="button" class="btn btn-sm btn-teal" id="btn-setup-audition">▶ Nghe thử giọng đang chọn + nhạc nền</button>
+                  <button type="button" class="btn btn-sm btn-teal" id="btn-setup-audition" style="width:100%">▶ Nghe thử giọng đang chọn + nhạc nền</button>
                 </div>
                 <audio id="setup-audition-audio" controls style="width:100%;height:34px;display:none"></audio>
+
+                <details class="adv-group">
+                  <summary><span>Tinh chỉnh âm thanh &amp; nhạc riêng</span><span class="hint" style="font-size:10px">Mở rộng</span></summary>
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <div class="row">
+                      <input type="file" id="file-bgm" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden />
+                      <button type="button" class="btn btn-sm" id="btn-upload-bgm">📁 Tải nhạc riêng</button>
+                      <span id="bgm-custom-name" class="hint" style="font-size:10.5px">Chưa có file nhạc riêng</span>
+                    </div>
+                    <label class="chk"><input type="checkbox" id="set-enhance" checked /> Bật lọc ồn &amp; chuẩn hóa âm lượng phòng thu</label>
+                    <label class="chk"><input type="checkbox" id="set-lock-single-voice" checked /> 🔒 Đồng bộ 1 giọng &amp; nhạc nền cho cả bài</label>
+                  </div>
+                </details>
               </div>
 
-              <!-- TAB 2: GIAO DIỆN -->
+              <!-- TAB 2: PHONG CÁCH -->
               <div class="insp-pane" id="insp-style">
-                <button type="button" class="btn btn-sm btn-primary" id="btn-preset-documentary" title="Áp dụng ngay combo Giọng Lịch Sử Trầm + Nhạc Điện Ảnh 45% + Hiệu Ứng Khung Phim">🎬 Bật Chuẩn Phim Tài Liệu (Giọng + Nhạc + Hiệu Ứng)</button>
-                <button type="button" class="btn btn-sm btn-teal" id="btn-preset-tbls" title="Áp dụng trọn bộ phong cách Toàn Bộ Lịch Sử: giấy nhăn xám, bút dạ quang vàng, thanh đỏ, giọng lịch sử trầm & nhạc điện ảnh">📰 Bật Chuẩn Toàn Bộ Lịch Sử</button>
                 <div>
-                  <label>Bộ màu &amp; Không gian liền mạch toàn video</label>
-                  <select id="visual-theme-select">
-                    <option value="none">Tự do theo từng mẫu (Đa sắc)</option>
-                    <option value="paper_dossier">📰 Toàn Bộ Lịch Sử (Giấy nhăn · Vàng · Đỏ)</option>
-                    <option value="vox_editorial">NotebookLM / Vox Sáng Tinh Tế (Kem ấm)</option>
-                    <option value="obsidian_pro">Tài Liệu Tối Hiện Đại (Obsidian)</option>
-                    <option value="cinema_history">Lịch Sử Điện Ảnh Trầm Ấm</option>
-                    <option value="creative_free">Sáng Tạo Tự Do (Ưu tiên HTML/SVG riêng)</option>
-                  </select>
-                </div>
-                <button type="button" class="btn btn-sm btn-teal" id="btn-copy-creative-prompt" title="Copy lệnh mẫu để dán vào Antigravity AI Chat tự vẽ từng cảnh HTML5/SVG sáng tạo không gò bó mẫu">📋 Copy lệnh nhờ AI Chat vẽ Video Sáng Tạo</button>
-                <button type="button" class="btn btn-sm" id="btn-ai-gen-all-imgs" title="Nhờ AI Chat tự vẽ ảnh minh họa điện ảnh cho toàn bộ các phân cảnh">🎨 AI Sinh Ảnh Minh Họa Cho Mọi Cảnh</button>
-                <div class="ai-dock" style="border-radius:8px;border:1px solid var(--border);padding:8px">
-                  <label style="margin:0 0 4px 0">Tạo lại giao diện theo lệnh AI</label>
-                  <div class="row" style="flex-wrap:nowrap">
-                    <input type="text" id="style-ai-input" placeholder="VD: vẽ sơ đồ SVG, kiểu Review phim, dọc 9:16…" style="flex:1" />
-                    <button type="button" class="btn btn-sm btn-primary" id="btn-style-ai-send">Tạo theo ý</button>
+                  <label>Chọn nhanh 1 chạm (Cài sẵn màu + giọng + nhạc)</label>
+                  <div class="preset-cards">
+                    <button type="button" class="preset-card" id="btn-preset-tbls" title="Giấy nhăn xám, bút dạ quang vàng, thanh đỏ, giọng trầm & nhạc điện ảnh">
+                      <strong>📰 Toàn Bộ Lịch Sử</strong>
+                      <span>Giấy nhăn · Vàng · Đỏ</span>
+                    </button>
+                    <button type="button" class="preset-card" id="btn-preset-documentary" title="Nền tối Obsidian, ánh cam hổ phách, giọng trầm & nhạc điện ảnh">
+                      <strong>🎬 Phim Tài Liệu Tối</strong>
+                      <span>Obsidian · Hổ phách · Sâu</span>
+                    </button>
                   </div>
                 </div>
-                <div class="row" style="gap:5px">
-                  <button type="button" class="btn btn-sm" id="btn-regen-scene-style" title="Đổi biến thể bố cục cảnh này">Đổi biến thể</button>
-                  <button type="button" class="btn btn-sm btn-teal" id="btn-apply-style-all" title="Áp dụng mẫu đang chọn cho tất cả cảnh">Áp dụng mọi cảnh</button>
-                  <button type="button" class="btn btn-sm btn-primary" id="btn-ai-auto-style" title="AI tự chọn mẫu phù hợp theo nội dung từng cảnh">AI tự phối</button>
+                <div>
+                  <label>Khung hình Video</label>
+                  <div class="ar-pill-group" style="width:100%;justify-content:space-between" title="Khung hình Video">
+                    <button type="button" class="ar-btn active" data-ar="16:9" style="flex:1;justify-content:center">16:9 Ngang</button>
+                    <button type="button" class="ar-btn" data-ar="9:16" style="flex:1;justify-content:center">9:16 Dọc</button>
+                    <button type="button" class="ar-btn" data-ar="1:1" style="flex:1;justify-content:center">1:1</button>
+                    <button type="button" class="ar-btn" data-ar="4:5" style="flex:1;justify-content:center">4:5</button>
+                  </div>
                 </div>
-                <label class="chk" style="margin:0"><input type="checkbox" id="chk-tpl-override" /> Đồng bộ 1 mẫu cho mọi cảnh</label>
-                <div class="tpl-grid" id="tpl-grid"></div>
+                <div>
+                  <label>Mẫu bố cục cho cảnh này</label>
+                  <div class="tpl-grid" id="tpl-grid"></div>
+                </div>
+                <details class="adv-group">
+                  <summary><span>Tùy chỉnh giao diện nâng cao</span><span class="hint" style="font-size:10px">Mở rộng</span></summary>
+                  <div style="display:flex;flex-direction:column;gap:8px">
+                    <div>
+                      <label>Bộ màu &amp; Không gian toàn video</label>
+                      <select id="visual-theme-select">
+                        <option value="none">Tự do theo từng mẫu (Đa sắc)</option>
+                        <option value="paper_dossier">📰 Toàn Bộ Lịch Sử (Giấy nhăn · Vàng · Đỏ)</option>
+                        <option value="vox_editorial">NotebookLM / Vox Sáng Tinh Tế (Kem ấm)</option>
+                        <option value="obsidian_pro">Tài Liệu Tối Hiện Đại (Obsidian)</option>
+                        <option value="cinema_history">Lịch Sử Điện Ảnh Trầm Ấm</option>
+                        <option value="creative_free">Sáng Tạo Tự Do (Ưu tiên HTML/SVG riêng)</option>
+                      </select>
+                    </div>
+                    <div class="row" style="gap:5px">
+                      <button type="button" class="btn btn-sm" id="btn-regen-scene-style">Đổi biến thể</button>
+                      <button type="button" class="btn btn-sm btn-teal" id="btn-apply-style-all">Áp dụng mọi cảnh</button>
+                      <button type="button" class="btn btn-sm btn-primary" id="btn-ai-auto-style">AI tự phối</button>
+                    </div>
+                    <label class="chk" style="margin:0"><input type="checkbox" id="chk-tpl-override" /> Đồng bộ 1 mẫu cho mọi cảnh</label>
+                    <div class="row" style="gap:5px">
+                      <button type="button" class="btn btn-sm btn-teal" id="btn-copy-creative-prompt">📋 Copy lệnh AI sáng tạo</button>
+                      <button type="button" class="btn btn-sm" id="btn-ai-gen-all-imgs">🎨 AI Sinh ảnh mọi cảnh</button>
+                    </div>
+                    <div class="row" style="flex-wrap:nowrap;gap:5px">
+                      <input type="text" id="style-ai-input" placeholder="VD: vẽ sơ đồ SVG, dọc 9:16…" style="flex:1" />
+                      <button type="button" class="btn btn-sm btn-primary" id="btn-style-ai-send">Tạo</button>
+                    </div>
+                  </div>
+                </details>
               </div>
               </div><!-- /.insp-scroll -->
             </aside>
@@ -845,60 +918,62 @@ const html = `<!DOCTYPE html>
               <div class="exp-chip-grid" id="exp-scene-chips"></div>
             </div>
           </div>
-          <div class="grid-2">
-            <div>
-              <label>Độ phân giải</label>
-              <select id="exp-res">
-                <option value="720p">HD 720p (Nhanh)</option>
-                <option value="1080p">Full HD 1080p (Sắc nét)</option>
-              </select>
-            </div>
-            <div>
-              <label>Chế độ Render</label>
-              <select id="exp-mode">
-                <option value="smart">Chuyển động Thông minh (Khuyên dùng · Nhanh gấp 8× · Đủ SVG tự vẽ)</option>
-                <option value="fast">Siêu tốc Máy yếu (Xuất 10 cảnh ~15s · Nhẹ CPU/RAM nhất)</option>
-                <option value="motion">Cinema 24–30fps Tối đa (Mượt nhất · Máy cấu hình khỏe)</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid-2">
-            <div>
-              <label>Chuyển cảnh chung</label>
-              <select id="exp-tr">
-                <option value="auto">Tự động phối chuyển cảnh điện ảnh (Khuyên dùng)</option>
-                <option value="fade">Hòa tan mượt (Crossfade 0.6s)</option>
-                <option value="smoothleft">Trượt ngang mượt</option>
-                <option value="smoothup">Trượt lên mượt</option>
-                <option value="zoomin">Zoom vào</option>
-                <option value="dipblack">Mờ qua đen (Xuất nhanh nhất)</option>
-                <option value="none">Cắt thẳng (Xuất nhanh nhất)</option>
-              </select>
-            </div>
-            <div>
-              <label>Kiểu phụ đề</label>
-              <select id="exp-sub-style">
-                <option value="cinema">Điện ảnh tối giản (Nền mờ đáy + chữ sáng)</option>
-                <option value="tiktok">TikTok Pop (Chữ đậm viền đen nổi bật)</option>
-                <option value="box">Hộp nền tối (Đọc rõ mọi nền)</option>
-                <option value="none">Tắt phụ đề</option>
-              </select>
-            </div>
-          </div>
           <div>
-            <label>Thư mục lưu file MP4 xuất ra</label>
-            <div class="row" style="flex-wrap:nowrap;gap:5px">
-              <input type="text" id="exp-dir-input" placeholder="Đường dẫn thư mục lưu video MP4…" style="flex:1;font-size:11px;font-family:Consolas,monospace" />
-              <button type="button" class="btn btn-sm btn-teal" id="btn-pick-exp-dir" title="Mở hộp thoại chọn thư mục lưu">📂 Chọn…</button>
-              <button type="button" class="btn btn-sm" id="btn-save-exp-dir" title="Lưu đường dẫn thư mục">Lưu</button>
-              <button type="button" class="btn btn-sm" id="btn-open-exp-dir" title="Mở thư mục trong Explorer">Mở</button>
-              <button type="button" class="btn btn-sm" id="btn-reset-exp-dir" title="Đặt về thư mục mặc định">Mặc định</button>
-            </div>
+            <label>Độ phân giải</label>
+            <select id="exp-res">
+              <option value="720p">HD 720p (Nhanh · Nhẹ)</option>
+              <option value="1080p">Full HD 1080p (Sắc nét)</option>
+            </select>
           </div>
-          <div class="hint" style="font-size:10.5px">Mẹo: Để hiệu ứng tô sáng thẻ &amp; sơ đồ chạy khớp từng câu nói, hãy giữ chế độ <strong>Chuyển động Thông minh (smart)</strong> hoặc <strong>Mượt (motion)</strong>. Chế độ <strong>Siêu tốc (fast)</strong> chỉ xuất ảnh tĩnh để nháp nhanh. Những cảnh đã bấm <strong>🔊 Nghe cảnh</strong> sẽ dùng lại từ cache (0.1s).</div>
+          <details class="adv-group">
+            <summary><span>Tùy chỉnh nâng cao (Chế độ Render, Phụ đề, Thư mục lưu)</span><span class="hint" style="font-size:10px">Mặc định đã tối ưu</span></summary>
+            <div style="display:flex;flex-direction:column;gap:9px">
+              <div class="grid-2">
+                <div>
+                  <label>Chế độ Render</label>
+                  <select id="exp-mode">
+                    <option value="smart">Chuyển động Thông minh (Khuyên dùng · Khớp lời nói)</option>
+                    <option value="fast">Siêu tốc Máy yếu (Ảnh tĩnh nháp nhanh)</option>
+                    <option value="motion">Cinema 24fps Tối đa (Mượt nhất)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Kiểu phụ đề</label>
+                  <select id="exp-sub-style">
+                    <option value="cinema">Điện ảnh tối giản</option>
+                    <option value="tiktok">TikTok Pop nổi bật</option>
+                    <option value="box">Hộp nền tối</option>
+                    <option value="none">Tắt phụ đề</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label>Chuyển cảnh chung</label>
+                <select id="exp-tr">
+                  <option value="auto">Tự động phối chuyển cảnh điện ảnh (Khuyên dùng)</option>
+                  <option value="fade">Hòa tan mượt (Crossfade 0.6s)</option>
+                  <option value="smoothleft">Trượt ngang mượt</option>
+                  <option value="smoothup">Trượt lên mượt</option>
+                  <option value="zoomin">Zoom vào</option>
+                  <option value="dipblack">Mờ qua đen (Nhanh nhất)</option>
+                  <option value="none">Cắt thẳng (Nhanh nhất)</option>
+                </select>
+              </div>
+              <div>
+                <label>Thư mục lưu file MP4 xuất ra</label>
+                <div class="row" style="flex-wrap:nowrap;gap:5px">
+                  <input type="text" id="exp-dir-input" placeholder="Đường dẫn thư mục lưu video MP4…" style="flex:1;font-size:11px;font-family:Consolas,monospace" />
+                  <button type="button" class="btn btn-sm btn-teal" id="btn-pick-exp-dir" title="Mở hộp thoại chọn thư mục lưu">📂 Chọn…</button>
+                  <button type="button" class="btn btn-sm" id="btn-save-exp-dir">Lưu</button>
+                  <button type="button" class="btn btn-sm" id="btn-open-exp-dir">Mở</button>
+                  <button type="button" class="btn btn-sm" id="btn-reset-exp-dir">Mặc định</button>
+                </div>
+              </div>
+            </div>
+          </details>
           <div class="row-between" style="margin-top:4px">
-            <button type="button" class="btn" id="btn-back-edit">← 01 Dựng Video</button>
-            <button type="button" class="btn btn-primary btn-lg" id="btn-export-mp4" style="flex:1;max-width:260px">Bắt đầu xuất Video MP4</button>
+            <button type="button" class="btn" id="btn-back-edit">← Quay lại chỉnh</button>
+            <button type="button" class="btn btn-primary btn-lg" id="btn-export-mp4" style="flex:1;max-width:260px">Xuất Video MP4</button>
           </div>
         </div>
 

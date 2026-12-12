@@ -1954,6 +1954,8 @@ function bindEvents() {
   };
 
   $('btn-upload-doc').onclick = () => $('file-doc').click();
+  if ($('btn-welcome-upload')) $('btn-welcome-upload').onclick = () => $('btn-upload-doc').click();
+  if ($('btn-welcome-create')) $('btn-welcome-create').onclick = () => $('btn-ai-make')?.click();
   $('file-doc').onchange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
