@@ -1,4 +1,4 @@
-import { App, applyDocumentTheme, applyHostStyleVariables } from '@modelcontextprotocol/ext-apps';
+import { App } from '@modelcontextprotocol/ext-apps';
 
 const app = new App({ name: 'Trợ Lý Dựng Video', version: '3.0.0' }, {});
 
@@ -1148,6 +1148,36 @@ function renderExportSummary() {
   renderExportSceneSelector();
 }
 
+function applyStudioUiTheme(mode, persist = false) {
+  const next = mode === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.uiTheme = next;
+  const btn = $('btn-ui-theme');
+  if (btn) btn.textContent = next === 'light' ? '🌙 Tối' : '☀️ Sáng';
+  if (persist) {
+    try { localStorage.setItem('tt_ui_theme', next); } catch {}
+  }
+}
+
+function getSavedStudioUiTheme() {
+  try {
+    const v = localStorage.getItem('tt_ui_theme');
+    return (v === 'light' || v === 'dark') ? v : '';
+  } catch {
+    return '';
+  }
+}
+
+function isLightVideoTheme(vt) {
+  const s = String(vt || '').toLowerCase();
+  return s === 'vox_editorial' || s === 'paper_dossier';
+}
+
+function syncVideoToneButtons() {
+  const light = isLightVideoTheme(state.visualTheme);
+  if ($('btn-video-tone-light')) $('btn-video-tone-light').classList.toggle('active', light);
+  if ($('btn-video-tone-dark')) $('btn-video-tone-dark').classList.toggle('active', !light);
+}
+
 function applyState(next) {
   state = { ...state, ...next };
   if (state.config?.freeVoiceId) {
@@ -1172,6 +1202,7 @@ function applyState(next) {
   });
   $('chk-tpl-override').checked = Boolean(state.useTemplateOverride);
   if ($('visual-theme-select')) $('visual-theme-select').value = state.visualTheme || 'none';
+  syncVideoToneButtons();
 
   renderTemplatesGrid();
 
@@ -2200,6 +2231,31 @@ function bindEvents() {
       setStatus(locked ? 'Đã khóa đồng bộ 1 giọng & nhạc nền cho toàn bộ video ✓' : 'Đã mở cho phép dùng kèm bản thu riêng từng cảnh');
     };
   }
+  if ($('btn-ui-theme')) {
+    $('btn-ui-theme').onclick = () => {
+      const curr = document.documentElement.dataset.uiTheme === 'light' ? 'light' : 'dark';
+      const next = curr === 'light' ? 'dark' : 'light';
+      applyStudioUiTheme(next, true);
+      setStatus(next === 'light' ? 'Đã chuyển giao diện Studio sang Sáng rõ nét' : 'Đã chuyển giao diện Studio sang Tối');
+    };
+  }
+  const applyVideoTone = async (targetTheme) => {
+    state.visualTheme = targetTheme;
+    if ($('visual-theme-select')) $('visual-theme-select').value = targetTheme;
+    syncVideoToneButtons();
+    const res = await callTool('app_apply_template', {
+      template: state.stylePreset,
+      visual_theme: targetTheme,
+      aspect_ratio: state.aspectRatio,
+      use_template_override: state.useTemplateOverride,
+    });
+    if (res?.structuredContent) applyState(res.structuredContent);
+    fitStageScale();
+    await renderCurrentSlideStage();
+    setStatus(targetTheme === 'vox_editorial' ? '✓ Đã bật Video Sáng rõ nét (chữ đậm tương phản cao)' : '✓ Đã bật Video Tối điện ảnh');
+  };
+  if ($('btn-video-tone-light')) $('btn-video-tone-light').onclick = () => applyVideoTone('vox_editorial');
+  if ($('btn-video-tone-dark')) $('btn-video-tone-dark').onclick = () => applyVideoTone('obsidian_pro');
   if ($('visual-theme-select')) {
     $('visual-theme-select').onchange = async () => {
       state.visualTheme = $('visual-theme-select').value;
@@ -2731,13 +2787,14 @@ function bindEvents() {
         ...sc,
         template: ytCycle[idx % ytCycle.length],
       }));
-      state.visualTheme = 'obsidian_pro';
+      const keepTheme = isLightVideoTheme(state.visualTheme) ? state.visualTheme : 'obsidian_pro';
+      state.visualTheme = keepTheme;
       state.useTemplateOverride = false;
       state.subtitleStyle = 'cinema';
       state.showSubtitles = true;
       await callTool('app_save_scenes', {
         scenes: state.scenes,
-        visualTheme: 'obsidian_pro',
+        visualTheme: keepTheme,
         useTemplateOverride: false,
         subtitleStyle: 'cinema',
         showSubtitles: true,
@@ -3177,17 +3234,20 @@ app.ontoolresult = (result) => {
   }
 };
 app.onhostcontextchanged = (ctx) => {
-  if (ctx?.theme) applyDocumentTheme(ctx.theme);
-  if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+  if (!getSavedStudioUiTheme() && ctx?.theme) {
+    applyStudioUiTheme(ctx.theme === 'light' ? 'light' : 'dark', false);
+  }
 };
 
+applyStudioUiTheme(getSavedStudioUiTheme() || 'dark', false);
 try { bindEvents(); } catch (err) { console.error('bindEvents error:', err); }
 
 try {
   await app.connect();
   const ctx = app.getHostContext();
-  if (ctx?.theme) applyDocumentTheme(ctx.theme);
-  if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+  if (!getSavedStudioUiTheme() && ctx?.theme) {
+    applyStudioUiTheme(ctx.theme === 'light' ? 'light' : 'dark', false);
+  }
   canMessage = Boolean(app.getHostCapabilities()?.message);
   if ($('chat-dock')) $('chat-dock').style.display = 'flex';
 
