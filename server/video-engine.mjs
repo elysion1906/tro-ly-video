@@ -19,6 +19,21 @@ import {
 } from './audio-engine.mjs';
 import { findBrowserExecutable, findFfmpegPath, getOutputDirs, resolveDataDir } from './paths.mjs';
 import { ASPECT_RATIOS, buildTemplateSlideHtml, resolveDimensions, wrapCustomHtmlForMotion } from './templates.mjs';
+import { pathToFileURL } from 'node:url';
+
+let _veTplCache = { mtime: 0, mod: null };
+async function getVeTemplatesMod() {
+  try {
+    const p = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), 'templates.mjs');
+    const mt = Math.round(fs.statSync(p).mtimeMs);
+    if (_veTplCache.mod && _veTplCache.mtime === mt) return _veTplCache.mod;
+    const mod = await import(`${pathToFileURL(p).href}?v=${mt}`);
+    _veTplCache = { mtime: mt, mod };
+    return mod;
+  } catch {
+    return { buildTemplateSlideHtml, wrapCustomHtmlForMotion };
+  }
+}
 import {
   cancelVoiceStudio,
   getVoiceStudioStatus,
@@ -453,8 +468,9 @@ export async function buildVideoMp4(project, provider, cfg, voiceProfile, output
       const tplId = useTemplateOverride ? stylePreset : (scene.template || stylePreset);
       const forceTpl = Boolean(useTemplateOverride);
       const isLightTheme = ['vox_editorial', 'paper_dossier'].includes(String(visualTheme || '').toLowerCase());
+      const { buildTemplateSlideHtml: liveBuildTpl, wrapCustomHtmlForMotion: liveWrapCustom } = await getVeTemplatesMod();
       const html = (customHtml && !forceTpl)
-        ? wrapCustomHtmlForMotion(customHtml, aspectRatio, {
+        ? liveWrapCustom(customHtml, aspectRatio, {
           cues,
           showSubtitles: showSubs,
           subtitleStyle,
@@ -463,7 +479,7 @@ export async function buildVideoMp4(project, provider, cfg, voiceProfile, output
           sceneIdx: idx,
           isLight: isLightTheme,
         })
-        : buildTemplateSlideHtml({ ...scene, template: tplId }, total, tplId, aspectRatio, projTitle, { cues, showSubtitles: showSubs, subtitleStyle, visualTheme });
+        : liveBuildTpl({ ...scene, template: tplId }, total, tplId, aspectRatio, projTitle, { cues, showSubtitles: showSubs, subtitleStyle, visualTheme });
 
       const tr = String(scene.transition || 'default').toLowerCase();
       const item = {

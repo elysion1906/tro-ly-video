@@ -763,29 +763,34 @@ function sanitizeSvg(rawSvg) {
 
 function formatInlineMarks(rawText) {
   const s = esc(rawText);
-  if (!/==[^=]+==/.test(s)) return s;
-  return s.replace(/==([^=]+)==/g, '<span class="tt-mark">$1</span>');
+  if (!/==[^=\n]+==|\*\*[^*\n]+\*\*/.test(s)) return s;
+  return s.replace(/==([^=\n]+)==|\*\*([^*\n]+)\*\*/g, (_, a, b) => `<span class="tt-mark">${a || b}</span>`);
 }
 
-function formatMarkerHeadline(rawText) {
+function wrapTbMark(txt, withInk = false) {
+  if (!withInk) return `<span class="tb-mark">${txt}</span>`;
+  return `<span class="tb-mark"><span class="tb-mark-txt">${txt}</span><svg class="tb-ink-line" viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M3 9 Q 100 2, 197 9" fill="none" stroke="#D44B3E" stroke-width="4.2" stroke-linecap="round"/></svg></span>`;
+}
+
+function formatMarkerHeadline(rawText, withInk = false) {
   const raw = String(rawText || '').trim();
   if (!raw) return '';
-  if (/==[^=]+==/.test(raw)) {
-    return esc(raw).replace(/==([^=]+)==/g, '<span class="tb-mark">$1</span>');
+  if (/==[^=\n]+==|\*\*[^*\n]+\*\*/.test(raw)) {
+    return esc(raw).replace(/==([^=\n]+)==|\*\*([^*\n]+)\*\*/g, (_, a, b) => wrapTbMark(a || b, withInk));
   }
   const numMatch = raw.match(/(~?\d+(?:[.,]\d+)?(?:\s*(?:%|tấn|triệu|tỷ|nghìn|năm|tháng|ngày|bước|tiêu chí|quốc gia))?)/i);
   if (numMatch) {
     const target = numMatch[1];
     const idx = raw.indexOf(target);
-    return `${esc(raw.slice(0, idx))}<span class="tb-mark">${esc(target)}</span>${esc(raw.slice(idx + target.length))}`;
+    return `${esc(raw.slice(0, idx))}${wrapTbMark(esc(target), withInk)}${esc(raw.slice(idx + target.length))}`;
   }
   const words = raw.split(/\s+/).filter(Boolean);
   if (words.length >= 3) {
     const head = words.slice(0, -2).join(' ');
     const tail = words.slice(-2).join(' ');
-    return `${esc(head)} <span class="tb-mark">${esc(tail)}</span>`;
+    return `${esc(head)} ${wrapTbMark(esc(tail), withInk)}`;
   }
-  return `<span class="tb-mark">${esc(raw)}</span>`;
+  return wrapTbMark(esc(raw), withInk);
 }
 
 const PAPER_CANVAS_CSS = `
@@ -798,6 +803,259 @@ body.tb-paper{background-color:#E6E8EB;background-image:${PAPER_CRUMPLE_SVG_URI}
 .tb-mark{display:inline-block;padding:0 12px;margin:0 2px;background-image:linear-gradient(90deg,#F5C518,#F5C518);background-repeat:no-repeat;background-position:left center;background-size:100% 100%;border-radius:3px;color:#111214;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .tb-tape{position:absolute;width:86px;height:24px;background:rgba(204,193,168,.80);border-left:1px dashed rgba(120,110,90,.35);border-right:1px dashed rgba(120,110,90,.35);box-shadow:0 2px 6px rgba(0,0,0,.12);z-index:4}
 `;
+
+export function buildStandaloneTblsMultiCamHtml(scene, total = 8, aspectRatio = '16:9', projectTitle = '', opts = {}) {
+  const spec = ASPECT_RATIOS[aspectRatio] || ASPECT_RATIOS['16:9'];
+  const portrait = spec.isPortrait;
+  const num = Number(scene.number || 1);
+  const rawPts = (scene.points || []).map((p) => String(p || '').trim()).filter(Boolean);
+  const ctxTag = esc((scene.leftLabel || `CHƯƠNG ${String(num).padStart(2, '0')}` || projectTitle || 'HỒ SƠ').slice(0, 34));
+  const endTag = esc((scene.rightLabel || projectTitle || 'TOÀN BỘ TƯ LIỆU').slice(0, 36));
+  const shot0Head = formatMarkerHeadline(scene.title || 'SỰ KIỆN TRỌNG TÂM', true);
+  const beat0 = rawPts[0] ? esc(String(rawPts[0]).toUpperCase()) : '';
+  const beat1Raw = rawPts[1] || rawPts[0] || scene.title || '';
+  const beat2Raw = rawPts[2] || '';
+  const sceneImgUrl = scene.imageDataUrl || imageToDataUrl(scene.imagePath);
+  const customSvg = sanitizeSvg(scene.svgVisual);
+  const pad = aspectRatio === '9:16'
+    ? '52px 38px 205px 38px'
+    : (portrait ? '44px 44px 160px 44px' : '42px 70px 125px 70px');
+  const hSz0 = portrait ? '50px' : '74px';
+  const hSz2 = portrait ? '42px' : '58px';
+  const baseCss = opts.includeBaseCss || '';
+
+  let shot1Html = '';
+  if (sceneImgUrl) {
+    shot1Html = `
+      <div class="tb-shot" data-shot="1">
+        <div class="tb-polaroid">
+          <div class="tb-tape" style="top:-12px;left:22px;transform:rotate(-26deg)"></div>
+          <div class="tb-tape" style="bottom:-12px;right:22px;transform:rotate(-22deg)"></div>
+          <div class="tb-stamp">TƯ LIỆU</div>
+          <div class="tb-photo-in">
+            <img class="tb-photo-img" data-tbls-img="1" src="${sceneImgUrl}" />
+            <div class="tb-brk tb-brk-tl"></div>
+            <div class="tb-brk tb-brk-br"></div>
+          </div>
+        </div>
+        ${beat1Raw ? `<div class="tb-badge" data-wipe="1" style="margin-top:16px;font-size:15.5px;letter-spacing:2px">${esc(String(beat1Raw).toUpperCase())}</div>` : ''}
+      </div>`;
+  } else if (customSvg) {
+    shot1Html = `
+      <div class="tb-shot" data-shot="1">
+        <div class="tb-svg-stage" data-svg-stage="1">
+          <div class="tb-tape" style="top:-12px;left:24px;transform:rotate(-18deg)"></div>
+          <div class="tb-tape" style="bottom:-12px;right:24px;transform:rotate(-15deg)"></div>
+          <div class="tb-stamp">SƠ ĐỒ</div>
+          ${customSvg}
+        </div>
+        ${beat1Raw ? `<div class="tb-badge" data-wipe="1" style="margin-top:14px;font-size:15px;letter-spacing:2px">${esc(String(beat1Raw).toUpperCase())}</div>` : ''}
+      </div>`;
+  } else {
+    shot1Html = `
+      <div class="tb-shot" data-shot="1">
+        <div class="tb-strip-top">${ctxTag}</div>
+        <div class="tb-strip-main">
+          <div class="tb-tape" style="top:-11px;left:18px;transform:rotate(-16deg)"></div>
+          <div class="tb-tape" style="bottom:-11px;right:18px;transform:rotate(-14deg)"></div>
+          <div class="tb-stamp">TRỌNG TÂM</div>
+          <div class="tb-qtxt">${formatMarkerHeadline(beat1Raw, true)}</div>
+        </div>
+      </div>`;
+  }
+
+  const shot2Html = beat2Raw ? `
+    <div class="tb-shot" data-shot="2">
+      <div class="tb-kicker">ĐIỂM CHỐT · ${String(num).padStart(2, '0')}</div>
+      <div class="tb-h2">${formatMarkerHeadline(beat2Raw, true)}</div>
+      <div class="tb-badge" data-wipe="1" style="font-size:15.5px;letter-spacing:2.4px">${endTag}</div>
+    </div>` : '';
+
+  return `<style>*{box-sizing:border-box;margin:0;padding:0}${baseCss}${PAPER_CANVAS_CSS}
+body{width:100vw;height:100vh;overflow:hidden;position:relative;background-color:#E6E8EB;color:#141517;font-family:${CONDENSED_STACK}}
+.tb-world{position:relative;width:100vw;height:100vh;overflow:hidden;background-color:#E6E8EB;background-image:${PAPER_CRUMPLE_SVG_URI};background-size:cover;background-position:center;color:#141517;font-family:${CONDENSED_STACK}}
+.tb-grid{position:absolute;inset:-14%;background-image:linear-gradient(to right,rgba(20,21,23,.048) 1px,transparent 1px),linear-gradient(to bottom,rgba(20,21,23,.048) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;will-change:transform}
+.tb-spot-vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 58%,rgba(20,21,23,.16) 100%);pointer-events:none;z-index:7;transition:none}
+.tb-hud{position:absolute;inset:18px 24px;pointer-events:none;z-index:8;display:flex;justify-content:space-between;align-items:flex-start;font-size:11.5px;font-weight:800;letter-spacing:2px;color:rgba(20,21,23,.55);text-transform:uppercase}
+.tb-rec-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#D44B3E;margin-right:6px;vertical-align:middle}
+.tb-rig{position:relative;width:100%;height:100%;perspective:1150px;transform-style:preserve-3d;z-index:2}
+.tb-shot{position:absolute;inset:0;padding:${pad};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;transform-origin:50% 48%;will-change:transform,opacity,filter;backface-visibility:hidden}
+.tb-h1{font-family:${CONDENSED_STACK};font-size:${hSz0};font-weight:900;line-height:1.08;letter-spacing:-0.015em;text-transform:uppercase;color:#111214;max-width:1100px}
+.tb-h2{font-family:${CONDENSED_STACK};font-size:${hSz2};font-weight:900;line-height:1.12;letter-spacing:-0.01em;text-transform:uppercase;color:#111214;max-width:1040px}
+.tb-badge{display:inline-block;background:#141517;color:#FFFFFF;font-family:${CONDENSED_STACK};font-size:16.5px;font-weight:800;letter-spacing:2.6px;text-transform:uppercase;padding:7px 20px;border-radius:2px;box-shadow:0 8px 18px rgba(0,0,0,.16)}
+.tb-red-bar{display:inline-block;background:#D44B3E;color:#FFFFFF;font-family:${CONDENSED_STACK};font-size:21px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;padding:8px 24px;border-radius:2px;box-shadow:0 8px 20px rgba(212,75,62,.26)}
+.tb-kicker{display:inline-block;background:#D44B3E;color:#FFFFFF;font-family:${CONDENSED_STACK};font-size:14px;font-weight:900;letter-spacing:2.6px;text-transform:uppercase;padding:5px 16px;border-radius:2px;box-shadow:0 6px 14px rgba(212,75,62,.24)}
+.tb-mark{position:relative;display:inline-block;padding:0 12px 3px;margin:0 2px;background-image:linear-gradient(90deg,#F5C518,#F5C518);background-repeat:no-repeat;background-position:left center;background-size:100% 100%;border-radius:3px;color:#111214;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.tb-mark-txt{position:relative;z-index:1}
+.tb-ink-line{position:absolute;left:4px;right:4px;bottom:-6px;width:calc(100% - 8px);height:10px;overflow:visible;pointer-events:none;z-index:2}
+.tb-ink-line path{stroke-dasharray:220;stroke-dashoffset:0}
+.tb-strip-top{background:#F4EFE6;border:1px solid rgba(20,21,23,.16);padding:10px 26px;font-family:${CONDENSED_STACK};font-size:20px;font-weight:800;letter-spacing:2.4px;text-transform:uppercase;color:#141517;box-shadow:0 10px 22px rgba(0,0,0,.12)}
+.tb-strip-main{position:relative;background:#F4EFE6;border:1px solid rgba(20,21,23,.16);padding:${portrait ? '24px 26px' : '32px 48px'};max-width:960px;transform:rotate(-0.8deg);box-shadow:0 22px 42px rgba(0,0,0,.17),0 4px 12px rgba(0,0,0,.09)}
+.tb-qtxt{font-family:${CONDENSED_STACK};font-size:${portrait ? '34px' : '44px'};font-weight:900;line-height:1.18;text-transform:uppercase;color:#141517}
+.tb-polaroid{position:relative;background:#FAF8F4;padding:12px 12px 26px 12px;border:1px solid rgba(20,21,23,.16);box-shadow:0 24px 48px rgba(0,0,0,.24);transform:rotate(-1.6deg);width:${portrait ? '84%' : '560px'};height:${portrait ? '280px' : '370px'};overflow:visible}
+.tb-photo-in{position:relative;width:100%;height:100%;overflow:hidden;background:#18191B}
+.tb-photo-img{width:100%;height:100%;object-fit:cover;filter:grayscale(100%) contrast(1.18) sepia(.12);transform-origin:50% 45%;will-change:transform}
+.tb-brk{position:absolute;width:24px;height:24px;border:3px solid #D44B3E;pointer-events:none;z-index:3}
+.tb-brk-tl{top:10px;left:10px;border-right:none;border-bottom:none}
+.tb-brk-br{bottom:10px;right:10px;border-left:none;border-top:none}
+.tb-stamp{position:absolute;top:-14px;right:-16px;padding:4px 12px;border:2.5px solid #D44B3E;color:#D44B3E;background:rgba(250,248,244,.92);font-size:13px;font-weight:900;letter-spacing:2.4px;text-transform:uppercase;transform:rotate(9deg);z-index:6;box-shadow:0 4px 12px rgba(212,75,62,.18)}
+.tb-svg-stage{position:relative;width:${portrait ? '92%' : '720px'};height:${portrait ? '280px' : '380px'};background:#F7F5EE;border:2.5px solid #141517;padding:16px;box-shadow:0 20px 40px rgba(0,0,0,.16);display:flex;align-items:center;justify-content:center}
+.tb-svg-stage svg{width:100%;height:100%}
+</style>
+<div class="tt-progress"><div id="tt-progress-fill"></div></div>
+<div class="tb-world" data-auto-tbls="1" data-scene-num="${num}">
+  <div class="tb-grid"></div>
+  <div class="tb-hud">
+    <div><span class="tb-rec-dot"></span>HỒ SƠ ${String(num).padStart(2, '0')}/${String(total).padStart(2, '0')}</div>
+    <div>${endTag}</div>
+  </div>
+  <div class="tb-rig">
+    <div class="tb-shot" data-shot="0">
+      <div class="tb-badge">${ctxTag}</div>
+      <div class="tb-h1">${shot0Head}</div>
+      ${beat0 ? `<div class="tb-red-bar" data-wipe="1">${beat0}</div>` : ''}
+    </div>
+    ${shot1Html}
+    ${shot2Html}
+  </div>
+  <div class="tb-spot-vig"></div>
+</div>
+<script>
+(function(){
+  function cl(v,a,b){ return Math.max(a, Math.min(b, v)); }
+  function eo(x){ var c=cl(x,0,1); return c>=1?1:1-Math.pow(2,-10*c); }
+  function eio(x){ var c=cl(x,0,1); return c<0.5?4*c*c*c:1-Math.pow(-2*c+2,3)/2; }
+  window.__runTblsMultiCam = function(t, dur, cues){
+    var world = document.querySelector('.tb-world[data-auto-tbls="1"]');
+    if (!world) return;
+    var d = Math.max(0.5, Number(dur || 8));
+    var p = cl(Number(t || 0) / d, 0, 1);
+    var sNum = Number(world.getAttribute('data-scene-num') || 1);
+    var dir = (sNum % 2 === 0) ? -1 : 1;
+    var shots = Array.prototype.slice.call(world.querySelectorAll('.tb-shot[data-shot]'));
+    if (!shots.length) return;
+    var n = shots.length;
+    var rawStarts = (Array.isArray(window.__ttStepStarts) && window.__ttStepStarts.length >= n)
+      ? window.__ttStepStarts.slice(0, n)
+      : (Array.isArray(cues) && cues.length >= n
+        ? shots.map(function(_, idx){ return idx === 0 ? 0 : Number(cues[Math.min(cues.length - 1, Math.floor((idx * cues.length) / n))].start || (idx * d / n)); })
+        : shots.map(function(_, idx){ return (idx * d) / n; }));
+    var starts = [0];
+    for (var k = 1; k < n; k++) {
+      var minS = starts[k - 1] + Math.max(0.8, d * 0.22);
+      var maxS = d - (n - k) * Math.max(0.8, d * 0.20);
+      starts[k] = cl(Number(rawStarts[k] || (k * d / n)), minS, Math.max(minS, maxS));
+    }
+
+    var grid = world.querySelector('.tb-grid');
+    if (grid) {
+      grid.style.transform = 'translate3d(' + (-26 * dir * p).toFixed(2) + 'px,' + (-16 * p).toFixed(2) + 'px,0) rotate(' + (0.6 * dir * p).toFixed(2) + 'deg)';
+    }
+
+    var vig = world.querySelector('.tb-spot-vig');
+    var shot2Active = n >= 3 && t >= starts[2] - 0.15;
+    if (vig) {
+      var vp = shot2Active ? eo((t - (starts[2] - 0.15)) / 0.45) : 0;
+      var innerR = (58 - 18 * vp).toFixed(0);
+      var outerA = (0.16 + 0.18 * vp).toFixed(2);
+      vig.style.background = 'radial-gradient(ellipse at center,rgba(0,0,0,0) ' + innerR + '%,rgba(20,21,23,' + outerA + ') 100%)';
+    }
+
+    shots.forEach(function(el, i){
+      var st = starts[i];
+      var nx = i < n - 1 ? starts[i + 1] : d + 99;
+      var localSpan = Math.max(0.8, (i < n - 1 ? nx : d) - st);
+      var lp = cl((t - st) / localSpan, 0, 1);
+      var shIn = i === 0 ? eo(Math.max(0.06, t / 0.34)) : eo((t - (st - 0.05)) / 0.34);
+      var shOut = (n > 1 && i < n - 1) ? eio((t - (nx - 0.14)) / 0.22) : 0;
+      var vis = cl(shIn * (1 - shOut), 0, 1);
+      var whipBlur = 0, sc = 1, tx = 0, ty = 0, rx = 0, ry = 0, rz = 0;
+
+      if (i === 0) {
+        // Angle 1: Wide 3D tabletop push-in
+        sc = 0.95 + 0.105 * eio(lp) + 0.04 * (1 - shIn);
+        ty = 14 * (1 - shIn) - 6 * lp;
+        tx = -6 * dir * lp;
+        rx = 3.8 * (1 - lp) + 0.4;
+        rz = -1.1 * dir * (1 - lp);
+        whipBlur = (1 - shIn) * 6 + shOut * 9;
+      } else if (i === 1) {
+        // Angle 2: Fast whip-pan cut + Dutch-angle 3D close-up
+        var whipP = eo((t - (st - 0.05)) / 0.24);
+        tx = dir * 92 * (1 - whipP) - dir * 18 * lp;
+        ty = -4 * lp;
+        sc = 1.03 + 0.10 * eio(lp);
+        ry = -4.2 * dir * (0.4 + 0.6 * lp);
+        rz = 1.8 * dir * (1 - 0.25 * lp);
+        rx = 1.2;
+        whipBlur = (1 - whipP) * 9 + shOut * 8;
+      } else {
+        // Angle 3: Focus-pull macro pull-back + centered lock-in
+        var fp = eo((t - (st - 0.05)) / 0.32);
+        sc = 1.24 - 0.21 * fp + 0.03 * lp;
+        ty = -8 * (1 - fp);
+        rx = -1.8 * (1 - fp);
+        rz = 0.9 * dir * (1 - fp);
+        whipBlur = (1 - fp) * 10;
+      }
+
+      el.style.opacity = vis.toFixed(3);
+      el.style.zIndex = vis > 0.35 ? '6' : '1';
+      el.style.transform = 'perspective(1150px) translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ') rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg)';
+      el.style.filter = whipBlur > 0.18 ? ('blur(' + whipBlur.toFixed(2) + 'px)') : 'none';
+
+      el.querySelectorAll('.tb-photo-img').forEach(function(img){
+        var ks = 1.03 + 0.14 * eio(lp);
+        var kx = dir * (-10 + 20 * lp);
+        img.style.transform = 'scale(' + ks.toFixed(4) + ') translateX(' + kx.toFixed(2) + 'px)';
+      });
+      el.querySelectorAll('.tb-stamp').forEach(function(stp){
+        var sp = eo((t - (st + 0.14)) / 0.26);
+        stp.style.opacity = cl(sp * 1.2, 0, 1).toFixed(3);
+        stp.style.transform = 'rotate(' + (9 * dir).toFixed(1) + 'deg) scale(' + (1.65 - 0.65 * sp).toFixed(3) + ')';
+      });
+      el.querySelectorAll('.tb-mark').forEach(function(mk){
+        var mp = eo((t - Math.max(0.08, st + 0.12)) / 0.42);
+        mk.style.backgroundSize = (mp * 100).toFixed(1) + '% 100%';
+        var line = mk.querySelector('.tb-ink-line path');
+        if (line) {
+          var ip = eo((t - Math.max(0.18, st + 0.26)) / 0.38);
+          line.style.strokeDashoffset = (220 * (1 - ip)).toFixed(1);
+        }
+      });
+      el.querySelectorAll('[data-wipe="1"]').forEach(function(wEl){
+        var wp = eo((t - Math.max(0.20, st + 0.28)) / 0.38);
+        wEl.style.clipPath = 'inset(0 ' + ((1 - wp) * 100).toFixed(1) + '% 0 0)';
+        wEl.style.opacity = cl(wp * 1.3, 0, 1).toFixed(3);
+      });
+    });
+  };
+  function wrapSeek(fn){
+    if (typeof fn !== 'function' || fn.__tblsWrapped) return fn;
+    var wrapped = function(t, dur, cueOverride){
+      var res = fn.apply(this, arguments);
+      try { window.__runTblsMultiCam(t, dur, window.__TT_CUES__); } catch(e){}
+      return res;
+    };
+    wrapped.__tblsWrapped = true;
+    return wrapped;
+  }
+  var curSeek = window.__seekTo;
+  try {
+    Object.defineProperty(window, '__seekTo', {
+      configurable: true,
+      enumerable: true,
+      get: function(){ return curSeek; },
+      set: function(fn){ curSeek = wrapSeek(fn); }
+    });
+    if (typeof curSeek === 'function') curSeek = wrapSeek(curSeek);
+  } catch(e) {
+    if (typeof window.__seekTo === 'function') window.__seekTo = wrapSeek(window.__seekTo);
+  }
+  window.__runTblsMultiCam(0.35, 10, window.__TT_CUES__ || []);
+})();
+</script>`;
+}
 
 export function buildTemplateSlideHtml(scene, total, templateId = 'documentary-stage', aspectRatio = '16:9', projectTitle = '', opts = {}) {
   const { cues = [], showSubtitles = true, subtitleStyle = 'cinema', visualTheme = 'none' } = opts;
@@ -1042,74 +1300,7 @@ h1{font-family:${SERIF_STACK};font-size:${h1Sz};font-weight:700;line-height:1.16
   ${nodes}
 </div>`;
   } else if (tid === 'paper-story-sequence') {
-    const ctxTag = esc((scene.leftLabel || `CHƯƠNG ${String(num).padStart(2, '0')}` || projectTitle || 'HỒ SƠ').slice(0, 34));
-    const endTag = esc((scene.rightLabel || projectTitle || 'TOÀN BỘ TƯ LIỆU').slice(0, 36));
-    const shot0Head = formatMarkerHeadline(scene.title || 'SỰ KIỆN TRỌNG TÂM');
-    const beat0 = rawPts[0] ? esc(rawPts[0]).toUpperCase() : '';
-    const beat1Raw = rawPts[1] || rawPts[0] || scene.title || '';
-    const beat2Raw = rawPts[2] || '';
-    const hSz0 = portrait ? '54px' : '78px';
-    const hSz2 = portrait ? '44px' : '60px';
-
-    let shot1Html = '';
-    if (sceneImgUrl) {
-      shot1Html = `
-        <div class="tb-shot" data-shot="1">
-          <div class="tb-polaroid">
-            <div class="tb-tape" style="top:-12px;left:22px;transform:rotate(-26deg)"></div>
-            <div class="tb-tape" style="bottom:-12px;right:22px;transform:rotate(-22deg)"></div>
-            <div class="tb-photo-in"><img class="tt-kb-img" src="${sceneImgUrl}" style="width:100%;height:100%;object-fit:cover;filter:grayscale(100%) contrast(1.18) sepia(.10)" /></div>
-          </div>
-          ${beat1Raw ? `<div class="tb-badge" data-wipe="1" style="margin-top:16px;font-size:16px;letter-spacing:2px">${esc(beat1Raw).toUpperCase()}</div>` : ''}
-        </div>`;
-    } else if (customSvg) {
-      shot1Html = `
-        <div class="tb-shot" data-shot="1">
-          <div class="tb-svg-stage" data-svg-stage="1">${customSvg}</div>
-          ${beat1Raw ? `<div class="tb-badge" data-wipe="1" style="margin-top:14px;font-size:15px;letter-spacing:2px">${esc(beat1Raw).toUpperCase()}</div>` : ''}
-        </div>`;
-    } else {
-      shot1Html = `
-        <div class="tb-shot" data-shot="1">
-          <div class="tb-strip-top">${ctxTag}</div>
-          <div class="tb-strip-main">
-            <div class="tb-tape" style="top:-11px;left:18px;transform:rotate(-16deg)"></div>
-            <div class="tb-tape" style="bottom:-11px;right:18px;transform:rotate(-14deg)"></div>
-            <div class="tb-qtxt">${formatMarkerHeadline(beat1Raw)}</div>
-          </div>
-        </div>`;
-    }
-
-    const shot2Html = beat2Raw ? `
-      <div class="tb-shot" data-shot="2">
-        <div class="tb-h2">${formatMarkerHeadline(beat2Raw)}</div>
-        <div class="tb-badge" data-wipe="1" style="font-size:16px;letter-spacing:2.4px">${endTag}</div>
-      </div>` : '';
-
-    bodyHtml = `<style>*{box-sizing:border-box;margin:0;padding:0}${baseMotionCss}${PAPER_CANVAS_CSS}
-body{width:100vw;height:100vh;overflow:hidden;position:relative}
-.tb-stage{position:relative;width:100%;height:100%}
-.tb-shot{position:absolute;inset:0;padding:${pad};display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
-.tb-h1{font-family:${CONDENSED_STACK};font-size:${hSz0};font-weight:900;line-height:1.06;letter-spacing:-0.015em;text-transform:uppercase;color:#111214;max-width:1100px}
-.tb-h2{font-family:${CONDENSED_STACK};font-size:${hSz2};font-weight:900;line-height:1.10;letter-spacing:-0.01em;text-transform:uppercase;color:#111214;max-width:1040px}
-.tb-strip-top{background:#F4EFE6;border:1px solid rgba(20,21,23,.14);padding:10px 26px;font-family:${CONDENSED_STACK};font-size:21px;font-weight:800;letter-spacing:2.4px;text-transform:uppercase;color:#141517;box-shadow:0 8px 20px rgba(0,0,0,.11)}
-.tb-strip-main{position:relative;background:#F4EFE6;border:1px solid rgba(20,21,23,.14);padding:${portrait ? '24px 26px' : '30px 46px'};max-width:960px;transform:rotate(-0.9deg);box-shadow:0 18px 36px rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.08)}
-.tb-qtxt{font-family:${CONDENSED_STACK};font-size:${portrait ? '34px' : '46px'};font-weight:900;line-height:1.14;text-transform:uppercase;color:#141517}
-.tb-polaroid{position:relative;background:#FAF8F4;padding:12px 12px 26px 12px;border:1px solid rgba(20,21,23,.14);box-shadow:0 20px 44px rgba(0,0,0,.22);transform:rotate(-1.8deg);width:${portrait ? '84%' : '560px'};height:${portrait ? '280px' : '370px'};overflow:visible}
-.tb-photo-in{width:100%;height:100%;overflow:hidden;background:#18191B}
-.tb-svg-stage{width:${portrait ? '92%' : '720px'};height:${portrait ? '280px' : '380px'};background:#F4F5F6;border:2px solid #141517;padding:14px;box-shadow:0 14px 30px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center}
-.tb-svg-stage svg{width:100%;height:100%}
-</style>
-<div class="tt-progress"><div id="tt-progress-fill"></div></div>
-<div class="tb-stage">
-  <div class="tb-shot" data-shot="0">
-    <div class="tb-badge">${ctxTag}</div>
-    <div class="tb-h1">${shot0Head}</div>
-    ${beat0 ? `<div class="tb-red-bar" data-wipe="1">${beat0}</div>` : ''}
-  </div>
-  ${shot1Html}
-  ${shot2Html}
-</div>`;
+    bodyHtml = buildStandaloneTblsMultiCamHtml(scene, total, aspectRatio, projectTitle, { includeBaseCss: baseMotionCss });
   } else if (tid === 'paper-stat-callout') {
     const ctxTag = esc((scene.leftLabel || projectTitle || 'HỒ SƠ TƯ LIỆU').slice(0, 34));
     const redFact = pts[0] || '';

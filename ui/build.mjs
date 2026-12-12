@@ -538,6 +538,13 @@ const html = `<!DOCTYPE html>
 
               <!-- TAB 1: NỘI DUNG -->
               <div class="insp-pane active" id="insp-scene">
+                <div style="display:flex;flex-direction:column;gap:5px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2)">
+                  <div class="row" style="gap:6px;align-items:center">
+                    <button type="button" class="btn btn-sm" id="btn-mark-emphasis" title="Bôi đen chữ ở Tiêu đề, Ý chính hoặc Lời thoại rồi bấm để bọc ==...==" style="border-color:rgba(245,197,24,.55);color:#F59E0B">🖍️ Tô &amp; Nhấn ==...==</button>
+                    <button type="button" class="btn btn-sm" id="btn-insert-pause" title="Chèn dấu ngắt nghỉ (—) vào vị trí con trỏ trong Lời thoại">⏸ Ngắt nghỉ (—)</button>
+                  </div>
+                  <div class="hint" style="font-size:10px;line-height:1.35">Bọc <code>==từ khóa==</code> để quét dạ quang vàng + gạch mực đỏ trên hình &amp; tự nhấn giọng đọc.</div>
+                </div>
                 <div>
                   <label id="ed-slide-label">Phân cảnh 01 — Tiêu đề trên hình</label>
                   <input type="text" id="ed-title" spellcheck="false" placeholder="Tiêu đề ngắn gọn (4–7 từ)" />

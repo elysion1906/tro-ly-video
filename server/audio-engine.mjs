@@ -12,6 +12,7 @@ import { synthesizeVieneuLocal } from './vieneu-local-client.mjs';
 
 const execFileAsync = promisify(execFile);
 const PAUSE_RE = /\[\s*(?:nghỉ|ngắt)\s*(?:(\d+(?:[.,]\d+)?)\s*(?:s|giây)?)?\s*\]/gi;
+const EMPHASIS_MARK_RE = /==([^=\n]+)==|\*\*([^*\n]+)\*\*/g;
 
 export const FREE_VOICE_CATALOG = [
   {
@@ -220,6 +221,22 @@ const GEMINI_ACCENT_INSTRUCTIONS = {
   central: 'Phát âm bằng giọng miền Trung dịu nhẹ, truyền cảm, rõ chữ, dễ nghe cho khán giả toàn quốc.',
 };
 
+export function extractEmphasisPhrases(text) {
+  const out = [];
+  const src = String(text || '');
+  const re = new RegExp(EMPHASIS_MARK_RE.source, 'g');
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const phrase = String(m[1] || m[2] || '').trim();
+    if (phrase) out.push(phrase);
+  }
+  return out;
+}
+
+export function stripEmphasisMarks(text) {
+  return String(text || '').replace(EMPHASIS_MARK_RE, (_, a, b) => String(a || b || '')).replace(/\s+/g, ' ').trim();
+}
+
 export function cleanSpokenText(text) {
   return String(text || '')
     .replace(PAUSE_RE, ' ')
@@ -228,7 +245,7 @@ export function cleanSpokenText(text) {
 }
 
 export function autoShapeVietnameseProsody(text) {
-  let s = cleanSpokenText(text);
+  let s = stripEmphasisMarks(cleanSpokenText(text));
   if (!s) return '';
   s = s
     .replace(/\u2026+/g, '... ')
@@ -244,9 +261,8 @@ export function autoShapeVietnameseProsody(text) {
 }
 
 function buildGeminiProsodyNotes(spoken, prosodyOverrides) {
-  if (!prosodyOverrides || typeof prosodyOverrides !== 'object') return '';
+  const emphPhrases = extractEmphasisPhrases(spoken);
   const clauses = splitDirectedClauses(spoken);
-  if (!clauses.length) return '';
   const TONE_NOTES = {
     emphasis: 'nhấn mạnh từng chữ, giọng trầm đanh đầy sức nặng',
     deep: 'hạ giọng trầm sâu, đọc chậm rãi và bí ẩn',
@@ -255,8 +271,11 @@ function buildGeminiProsodyNotes(spoken, prosodyOverrides) {
     calm: 'đọc nhẹ nhàng, sâu lắng',
   };
   const notes = [];
+  if (emphPhrases.length) {
+    notes.push(`- Đặc biệt nhấn sức nặng giọng rõ ràng, trầm đanh và truyền cảm vào các cụm từ trọng tâm: ${emphPhrases.map((p) => `"${p}"`).join(', ')}.`);
+  }
   clauses.forEach((c, idx) => {
-    const ov = prosodyOverrides[idx] || prosodyOverrides[String(idx)];
+    const ov = prosodyOverrides && typeof prosodyOverrides === 'object' ? (prosodyOverrides[idx] || prosodyOverrides[String(idx)]) : null;
     if (!ov) return;
     const parts = [];
     if (ov.tone && ov.tone !== 'auto' && TONE_NOTES[ov.tone]) parts.push(TONE_NOTES[ov.tone]);
@@ -434,11 +453,20 @@ export function splitDirectedClauses(text) {
   const wordCount = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
   const clauses = [];
   for (const sent of rawSentences) {
-    const wc = wordCount(sent);
-    if (wc < 4 && clauses.length > 0 && !/\?\s*$/.test(sent)) {
-      clauses[clauses.length - 1].text = `${clauses[clauses.length - 1].text} ${sent}`;
+    const hasEmph = /==([^=\n]+)==|\*\*([^*\n]+)\*\*/.test(sent);
+    const cleanSent = stripEmphasisMarks(sent);
+    if (!cleanSent) continue;
+    const wc = wordCount(cleanSent);
+    if (wc < 4 && clauses.length > 0 && !/\?\s*$/.test(cleanSent)) {
+      clauses[clauses.length - 1].text = `${clauses[clauses.length - 1].text} ${cleanSent}`;
+      if (hasEmph && clauses[clauses.length - 1].kind === 'auto') {
+        clauses[clauses.length - 1].kind = 'emphasis';
+      }
     } else {
-      clauses.push({ text: sent, kind: /\?\s*$/.test(sent) ? 'question' : 'auto' });
+      clauses.push({
+        text: cleanSent,
+        kind: /\?\s*$/.test(cleanSent) ? 'question' : (hasEmph ? 'emphasis' : 'auto'),
+      });
     }
   }
   return clauses.filter((c) => c.text && /[A-Za-zÀ-ỹ0-9]/.test(c.text));
@@ -449,6 +477,10 @@ function planClauseProsody(clauseText, idx, total, forcedKind = 'auto', paceMode
   if (forcedKind === 'question' || /\?\s*$/.test(clauseText)) {
     plan.pitchDeltaHz = 2;
     plan.pauseSec = idx === total - 1 ? 0.08 : 0.28;
+  } else if (forcedKind === 'emphasis') {
+    plan.rateDelta = -0.04;
+    plan.pitchDeltaHz = -2;
+    plan.pauseSec = idx === total - 1 ? 0.08 : 0.26;
   }
   let explicitPause = false;
   if (override && typeof override === 'object') {
@@ -541,13 +573,14 @@ export async function synthesizeEdgeTts(text, { voice = 'vi-VN-NamMinhNeural', s
       prosodyOverrides
       && Object.values(prosodyOverrides).some((ov) => ov && ((ov.tone && ov.tone !== 'auto') || (ov.pauseSec !== undefined && ov.pauseSec !== null && ov.pauseSec !== 'auto'))),
     );
+    const hasInlineEmph = clauses.some((c) => c.kind === 'emphasis');
     let masterSource = null;
     let directedWords = null;
     let usedDirected = false;
     let usedGoogleFallback = false;
     let lastErr = null;
 
-    if (hasUserOverrides && clauses.length >= 1) {
+    if ((hasUserOverrides || hasInlineEmph) && clauses.length >= 1) {
       try {
         const segFiles = new Array(clauses.length);
         const segPlans = clauses.map((c, idx) => planClauseProsody(c.text, idx, clauses.length, c.kind, paceMode, mastering, prosodyOverrides?.[idx] || prosodyOverrides?.[String(idx)] || null));
@@ -1213,7 +1246,7 @@ export async function alignScriptToAudio(wavPath, script, cfg = {}) {
     // fallback to offline VAD alignment
   }
 
-  const clean = cleanSpokenText(script);
+  const clean = stripEmphasisMarks(cleanSpokenText(script));
   const tokens = clean ? clean.split(/\s+/).filter(Boolean) : [];
   if (!tokens.length) return { duration, words: [], method: 'none' };
 
@@ -1294,7 +1327,7 @@ export function buildCaptionCues(script, duration, words = [], isPortrait = fals
     return cues;
   }
 
-  const clean = cleanSpokenText(script);
+  const clean = stripEmphasisMarks(cleanSpokenText(script));
   if (!clean) return [];
   const rawWords = clean.split(/\s+/).filter(Boolean);
   const cues = [];

@@ -28,6 +28,21 @@ import { docToDraftScenes, parseDocument } from './doc-parser.mjs';
 import { ensureDataDirs, getOutputDirs, PLUGIN_ROOT, resolveDataDir } from './paths.mjs';
 import { registerVideo } from './share-server.mjs';
 import { ASPECT_RATIOS, buildTemplateSlideHtml, TEMPLATE_CATALOG, VISUAL_THEMES, wrapCustomHtmlForMotion } from './templates.mjs';
+import { pathToFileURL } from 'node:url';
+
+let _tplCache = { mtime: 0, mod: null };
+async function getLiveTemplatesMod() {
+  try {
+    const p = path.join(PLUGIN_ROOT, 'server', 'templates.mjs');
+    const mt = Math.round(fs.statSync(p).mtimeMs);
+    if (_tplCache.mod && _tplCache.mtime === mt) return _tplCache.mod;
+    const mod = await import(`${pathToFileURL(p).href}?v=${mt}`);
+    _tplCache = { mtime: mt, mod };
+    return mod;
+  } catch {
+    return { buildTemplateSlideHtml, wrapCustomHtmlForMotion };
+  }
+}
 import { buildVideoMp4, requestCancelRender } from './video-engine.mjs';
 import { getVoiceStudioStatus, startVoiceStudioInstall } from './voicestudio-client.mjs';
 import { getVieneuLocalStatus, getPresetDemoDataUrl, startVieneuInstall, VIENEU_DEMO_CATALOG } from './vieneu-local-client.mjs';
@@ -971,8 +986,9 @@ async function appRenderTemplateHtml(args) {
   const layoutVariant = args.layout_variant !== undefined ? Number(args.layout_variant) : Number(scene.layoutVariant || 0);
   const forceTpl = Boolean(state.useTemplateOverride || args.force_template);
   const isLightTheme = ['vox_editorial', 'paper_dossier'].includes(visualTheme.toLowerCase());
+  const { buildTemplateSlideHtml: liveBuildTpl, wrapCustomHtmlForMotion: liveWrapCustom } = await getLiveTemplatesMod();
   const htmlSlide = (custom && !forceTpl)
-    ? wrapCustomHtmlForMotion(custom, ar, {
+    ? liveWrapCustom(custom, ar, {
       cues,
       showSubtitles,
       subtitleStyle,
@@ -981,7 +997,7 @@ async function appRenderTemplateHtml(args) {
       sceneIdx: num - 1,
       isLight: isLightTheme,
     })
-    : buildTemplateSlideHtml({ ...scene, template: tid, layoutVariant }, total, tid, ar, state.title || '', { cues, showSubtitles, subtitleStyle, visualTheme });
+    : liveBuildTpl({ ...scene, template: tid, layoutVariant }, total, tid, ar, state.title || '', { cues, showSubtitles, subtitleStyle, visualTheme });
 
   return {
     content: [{ type: 'text', text: 'ok' }],
