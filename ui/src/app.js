@@ -994,6 +994,9 @@ function renderSceneEditor() {
   $('ed-points').value = (sc.points || []).join('\n');
   $('ed-script').value = sc.script || '';
   $('ed-transition').value = sc.transition || 'default';
+  if ($('ed-camera-move')) $('ed-camera-move').value = sc.cameraMove || 'auto';
+  if ($('ed-emphasis-mode')) $('ed-emphasis-mode').value = sc.emphasisMode || 'spotlight';
+  if ($('ed-image-fit')) $('ed-image-fit').value = sc.imageFit || 'stage';
   renderTemplatesGrid();
   const prov = state.config?.provider || 'edge_free';
   const activeVp = getActiveVoiceProfileObj();
@@ -1042,9 +1045,17 @@ function renderSceneEditor() {
   }
   $('lbl-rec-scene').textContent = micRecording && micTarget === 'scene' ? $('lbl-rec-scene').textContent : (sc.recordingPath ? 'Thu lại giọng cảnh này' : 'Bắt đầu thu cảnh này');
   if ($('ed-img-status')) {
-    const hasImg = Boolean(sc.imagePath);
-    $('ed-img-status').textContent = hasImg ? `✓ Đã gắn: ${sc.imagePath.split(/[\\/]/).pop()}` : 'Chưa có ảnh';
+    const hasImg = Boolean(sc.imagePath || sc.imageDataUrl);
+    $('ed-img-status').textContent = hasImg ? `✓ Đã gắn: ${(sc.imagePath || 'ảnh cảnh').split(/[\\/]/).pop()}` : 'Chưa có ảnh';
     if ($('btn-clear-scene-img')) $('btn-clear-scene-img').style.display = hasImg ? 'inline-flex' : 'none';
+    if ($('ed-img-thumb')) {
+      if (sc.imageDataUrl) {
+        $('ed-img-thumb').src = sc.imageDataUrl;
+        $('ed-img-thumb').style.display = 'block';
+      } else {
+        $('ed-img-thumb').style.display = 'none';
+      }
+    }
   }
   renderClauseTrack(sc);
 }
@@ -1276,6 +1287,7 @@ function applyState(next) {
 
   if ($('set-enhance')) $('set-enhance').checked = cfg.studioEnhance !== false;
   if ($('set-lock-single-voice')) $('set-lock-single-voice').checked = cfg.lockSingleVoice !== false;
+  if ($('set-sfx-enabled')) $('set-sfx-enabled').checked = Boolean(cfg.sfxEnabled);
   const expDirInput = $('exp-dir-input');
   if (expDirInput && document.activeElement !== expDirInput) {
     expDirInput.value = cfg.resolvedExportDir || cfg.exportDir || '';
@@ -1311,6 +1323,9 @@ function syncActiveSceneFields() {
   sc.points = $('ed-points').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   sc.script = $('ed-script').value;
   sc.transition = $('ed-transition').value;
+  if ($('ed-camera-move')) sc.cameraMove = $('ed-camera-move').value;
+  if ($('ed-emphasis-mode')) sc.emphasisMode = $('ed-emphasis-mode').value;
+  if ($('ed-image-fit')) sc.imageFit = $('ed-image-fit').value;
   const tpBox = $('tp-script-box');
   if (tpBox) tpBox.textContent = (sc.script || '').trim() || 'Chưa có lời thoại cho cảnh này. Hãy viết lời thoại hoặc bấm AI biên tập.';
   const wordsCount = String(sc.script || '').split(/\s+/).filter(Boolean).length;
@@ -1683,7 +1698,7 @@ function buildQuotaProjectPrompt({ mode = 'from_file_and_prompt', genre = 'auto'
       : `Hãy gọi get_project trong Trợ Lý Dựng Video để đọc toàn bộ tài liệu gốc đang mở, loại bỏ trang bìa/mục lục/tiêu đề lặp và biên tập thành Video Essay ${sceneCount} phân cảnh (khung hình ${arText}, visualTheme "${themeId}", subtitleStyle "cinema")${note ? ` theo định hướng: "${note}"` : ''}.`);
   const styleSpec = isTbls
     ? ' Áp dụng đúng skill phong-cach-toan-bo-lich-su: phối xen kẽ 4 mẫu "paper-stat-callout", "paper-monochrome-map", "paper-quote-strip", "paper-archival-photo"; dùng ==cụm từ== để tô bút dạ quang vàng; leftLabel là nhãn đen ngắn (2–4 từ); points[0] là thanh đỏ gây chú ý; points[1] là thẻ đen chốt ý; tối giản 5–12 từ trên hình; lời thoại văn nói tiếng Việt truyền cảm nhịp Dài – Ngắn – Điểm rơi khớp 1–1; SVG vẽ bằng màu mực đen #141517, đỏ #D44B3E, vàng #F5C518 (cấm màu tím).'
-    : ` Áp dụng skill kich-ban-giu-chan-youtube${genre && genre !== 'auto' ? ` (thể loại ${genre})` : ''}: Mở đầu Hook 15s vào thẳng nghịch lý/vấn đề (không chào hỏi sáo rỗng), nối mạch bằng "nhưng/vì vậy", chèn câu hỏi giữ nhịp mỗi ~30s; phối đa dạng không lặp 2 cảnh liền giữa các mẫu "strike-replace", "step-roadmap", "versus-bars", "metric-gauge", "chat-mockup", "svg-flowchart", "documentary-stage"; Title 4–7 từ, mỗi cảnh 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với ý trên hình & SVG (cấm màu tím).`;
+    : ` Áp dụng skill kich-ban-giu-chan-youtube${genre && genre !== 'auto' ? ` (thể loại ${genre})` : ''}: Mở đầu Hook 15s vào thẳng nghịch lý/vấn đề (không chào hỏi sáo rỗng), nối mạch bằng "nhưng/vì vậy", chèn câu hỏi giữ nhịp mỗi ~30s; phối đa dạng không lặp 2 cảnh liền giữa các mẫu "broll-cinema", "screen-spotlight", "strike-replace", "step-roadmap", "versus-bars", "metric-gauge", "chat-mockup", "svg-flowchart", "documentary-stage"; có thể dùng ==từ khóa== để tô bút dạ quang, đặt cameraMove ("push_in"/"punch_in"/"pan_right"/"pull_out") và emphasisMode ("spotlight"/"punch_zoom"/"marker_highlight"/"dim_focus"); Title 4–7 từ, mỗi cảnh 2–3 ý <= 48 ký tự, lời thoại văn nói tự nhiên (không viết tắt, không thẻ [nghỉ]) khớp 1–1 với ý trên hình & SVG (cấm màu tím).`;
   return `${baseLine}${styleSpec} Cuối cùng gọi save_lesson_package và open_studio (không sửa mã nguồn plugin).`;
 }
 
@@ -2688,6 +2703,20 @@ function bindEvents() {
     };
   });
   $('ed-transition').onchange = scheduleSaveScenes;
+  const onVisualDirectChange = async () => {
+    scheduleSaveScenes();
+    await renderCurrentSlideStage({ reloadAudio: false });
+  };
+  if ($('ed-camera-move')) $('ed-camera-move').onchange = onVisualDirectChange;
+  if ($('ed-emphasis-mode')) $('ed-emphasis-mode').onchange = onVisualDirectChange;
+  if ($('ed-image-fit')) $('ed-image-fit').onchange = onVisualDirectChange;
+  if ($('set-sfx-enabled')) {
+    $('set-sfx-enabled').onchange = async () => {
+      const en = $('set-sfx-enabled').checked;
+      await saveVoiceSettings({ sfxEnabled: en });
+      setStatus(en ? '✓ Đã bật âm thanh chuyển cảnh Whoosh SFX' : 'Đã tắt âm thanh chuyển cảnh Whoosh SFX');
+    };
+  }
 
   const updateClauseOverride = async (patch) => {
     const sc = getActiveScene();
@@ -2777,6 +2806,39 @@ function bindEvents() {
         setStatus('Sẵn sàng', false);
         showAlert(err?.message || 'Không tạo được minh họa');
       }
+    };
+  }
+  if ($('btn-preset-cinema-pro')) {
+    $('btn-preset-cinema-pro').onclick = async () => {
+      setStatus('Đang bật Đạo Diễn Điện Ảnh Pro (Zoom máy + Chuyển cảnh mượt + Whoosh SFX)…', true);
+      const proTpls = ['broll-cinema', 'screen-spotlight', 'strike-replace', 'versus-bars', 'metric-gauge', 'step-roadmap', 'documentary-stage'];
+      const proCams = ['push_in', 'punch_in', 'pan_right', 'pull_out', 'dutch_tilt', 'pan_left'];
+      const proEmph = ['spotlight', 'punch_zoom', 'marker_highlight', 'dim_focus'];
+      state.scenes = (state.scenes || []).map((sc, idx) => ({
+        ...sc,
+        template: (sc.imagePath || sc.imageDataUrl) && idx % 2 === 0 ? 'broll-cinema' : proTpls[idx % proTpls.length],
+        cameraMove: proCams[idx % proCams.length],
+        emphasisMode: proEmph[idx % proEmph.length],
+        transition: 'default',
+      }));
+      const keepTheme = isLightVideoTheme(state.visualTheme) ? state.visualTheme : 'obsidian_pro';
+      state.visualTheme = keepTheme;
+      state.useTemplateOverride = false;
+      state.transition = 'auto';
+      state.subtitleStyle = 'cinema';
+      state.showSubtitles = true;
+      await saveVoiceSettings({ sfxEnabled: true });
+      await callTool('app_save_scenes', {
+        scenes: state.scenes,
+        visualTheme: keepTheme,
+        useTemplateOverride: false,
+        transition: 'auto',
+        subtitleStyle: 'cinema',
+        showSubtitles: true,
+      });
+      renderSceneEditor();
+      await renderCurrentSlideStage();
+      setStatus('✓ Đã bật Đạo Diễn Điện Ảnh Pro! Mọi cảnh đã có chuyển động máy quay & Whoosh SFX');
     };
   }
   if ($('btn-preset-ytpro')) {
@@ -3068,6 +3130,7 @@ function bindEvents() {
         gemini_accent: $('gemini-accent-select')?.value || state.config?.geminiAccent || 'north',
         bgm_preset: $('bgm-select')?.value || state.config?.bgmPreset || 'none',
         bgm_volume: Number($('bgm-vol-range')?.value ?? state.config?.bgmVolume ?? 42),
+        sfx_enabled: Boolean($('set-sfx-enabled')?.checked ?? state.config?.sfxEnabled),
         resolution: $('exp-res').value,
         render_mode: $('exp-mode').value,
         aspect_ratio: state.aspectRatio,

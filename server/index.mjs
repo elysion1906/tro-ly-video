@@ -519,6 +519,9 @@ async function toolSaveLessonPackage(args) {
       rightLabel: s.rightLabel || '',
       layoutVariant: s.layoutVariant !== undefined ? Number(s.layoutVariant) : 0,
       imagePath: s.imagePath || oldImgs.get(num) || '',
+      cameraMove: s.cameraMove || 'auto',
+      emphasisMode: s.emphasisMode || 'spotlight',
+      imageFit: s.imageFit || 'stage',
       recordingPath: rec,
       audioDuration: dur,
       ...(prosodyOverrides ? { prosodyOverrides } : {}),
@@ -575,6 +578,9 @@ async function toolUpdateSlide(args) {
   }
   if (args.template !== undefined && args.template !== null) scene.template = args.template;
   if (args.transition !== undefined && args.transition !== null) scene.transition = args.transition;
+  if (args.camera_move !== undefined && args.camera_move !== null) scene.cameraMove = String(args.camera_move);
+  if (args.emphasis_mode !== undefined && args.emphasis_mode !== null) scene.emphasisMode = String(args.emphasis_mode);
+  if (args.image_fit !== undefined && args.image_fit !== null) scene.imageFit = String(args.image_fit);
 
   saveState(state);
   return {
@@ -1721,6 +1727,7 @@ async function appStartRenderVideo(args) {
   if (args.render_mode) { state.renderMode = args.render_mode; cfg.renderMode = args.render_mode; }
   if (args.template) state.stylePreset = args.template;
   if (args.bgm_preset) cfg.bgmPreset = args.bgm_preset;
+  if (args.sfx_enabled !== undefined && args.sfx_enabled !== null) cfg.sfxEnabled = Boolean(args.sfx_enabled);
   if (args.bgm_volume !== undefined && args.bgm_volume !== null) {
     cfg.bgmVolume = Math.max(0, Math.min(100, Number(args.bgm_volume)));
   }
@@ -2058,7 +2065,7 @@ async function appSaveSettings(args) {
     'provider', 'freeVoiceId', 'edgeVoice', 'edgePitch', 'geminiVoice', 'geminiModel', 'geminiStyle', 'geminiAccent', 'geminiStyleCustom', 'cloneStyle', 'vieneuStyle', 'vieneuVoice', 'blendVoice', 'blendLevel', 'userTone', 'voicestudioQuant', 'voicestudioDevice', 'voicestudioSteps', 'voicestudioUrl', 'masteringPreset', 'voicePitch', 'voiceClarity', 'voiceWarmth', 'paceMode', 'bgmPreset', 'bgmVolume',
     'elevenlabsModel', 'elevenlabsVoiceId', 'fishReferenceId', 'minimaxGroupId', 'minimaxVoiceId',
     'openaiBaseUrl', 'openaiTtsModel', 'openaiVoice', 'stability', 'similarity', 'style', 'speed',
-    'studioEnhance', 'lockSingleVoice', 'trimSilence', 'renderMode', 'subtitleStyle', 'micDevice', 'voiceLocked', 'setupConfirmed',
+    'studioEnhance', 'lockSingleVoice', 'trimSilence', 'renderMode', 'subtitleStyle', 'micDevice', 'voiceLocked', 'setupConfirmed', 'sfxEnabled',
   ]) {
     if (args[k] !== undefined && args[k] !== null) cfg[k] = args[k];
   }
@@ -2249,6 +2256,9 @@ const TOOLS = [
         image_path: { type: 'string', description: 'Đường dẫn file ảnh minh họa (.png/.jpg/.webp) cho phân cảnh.' },
         html_slide: { type: 'string' },
         transition: { type: 'string' },
+        camera_move: { type: 'string', description: 'Chuyển động máy quay: auto, push_in, pull_out, punch_in, pan_left, pan_right, dutch_tilt, static.' },
+        emphasis_mode: { type: 'string', description: 'Kiểu nhấn mạnh: spotlight, punch_zoom, marker_highlight, dim_focus.' },
+        image_fit: { type: 'string', description: 'Vị trí ảnh: stage (khung chính) hoặc bg (ảnh nền mờ).' },
       },
       required: ['slide_number'],
     },

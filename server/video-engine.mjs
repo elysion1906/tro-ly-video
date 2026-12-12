@@ -10,6 +10,7 @@ import {
   cleanSpokenText,
   masterAudio,
   mixBgmAutoDuck,
+  mixTransitionSfx,
   probeDuration,
   resolveFreeVoicePreset,
   runFfmpeg,
@@ -62,9 +63,9 @@ let cancelCurrentRender = false;
 const activeFfmpegProcs = new Set();
 
 const INSTANT_TRANSITIONS = ['none', 'dipblack'];
-const AUTO_XFADES = ['fade', 'smoothleft', 'dissolve', 'smoothup', 'fade', 'smoothright'];
+const AUTO_XFADES = ['smoothleft', 'zoomin', 'fadeblack', 'dissolve', 'smoothup', 'smoothright'];
 
-const VALID_XFADES = new Set(['fade', 'fadeblack', 'smoothleft', 'smoothright', 'smoothup', 'smoothdown', 'dissolve', 'circleopen', 'zoomin', 'wipeleft', 'wiperight']);
+const VALID_XFADES = new Set(['fade', 'fadeblack', 'smoothleft', 'smoothright', 'smoothup', 'smoothdown', 'dissolve', 'circleopen', 'zoomin', 'wipeleft', 'wiperight', 'radial', 'horzopen']);
 
 function resolveXfade(tr, i) {
   const raw = String(tr || 'auto').toLowerCase();
@@ -698,8 +699,14 @@ export async function buildVideoMp4(project, provider, cfg, voiceProfile, output
 
     const clips = prepared.map((p) => p.clipName);
     const transitions = prepared.map((p) => p.transition);
+    const cutTimesSec = [];
 
     if (useInstantFadeConcat) {
+      let acc = 0;
+      for (let i = 0; i < prepared.length - 1; i += 1) {
+        acc += Number(prepared[i].duration || 0);
+        cutTimesSec.push(acc);
+      }
       const manifest = path.join(workDir, 'concat.txt');
       fs.writeFileSync(manifest, clips.map((c) => `file '${c}'\n`).join(''), 'ascii');
       await runFfmpeg(['-f', 'concat', '-safe', '1', '-i', 'concat.txt', '-c', 'copy', 'merged_dry.mkv'], workDir);
@@ -741,6 +748,7 @@ export async function buildVideoMp4(project, provider, cfg, voiceProfile, output
       for (let i = 0; i < padded.length - 1; i += 1) {
         const tr = resolveXfade(transitions[i] === 'none' ? 'fade' : transitions[i], i);
         offset += Math.max(0.5, durations[i] - safeXfade);
+        cutTimesSec.push(offset);
         const vOut = i < padded.length - 2 ? `[v${i}]` : '[vout]';
         const aOut = i < padded.length - 2 ? `[a${i}]` : '[aout]';
         filters.push(`${vPrev}[n${i + 1}]xfade=transition=${tr}:duration=${safeXfade.toFixed(3)}:offset=${offset.toFixed(3)}${vOut}`);
@@ -761,11 +769,27 @@ export async function buildVideoMp4(project, provider, cfg, voiceProfile, output
 
     checkCancelled();
     report(94, 'bgm', 'Đang hòa âm nhạc nền & đóng gói MP4…', total);
-    if (!['none', '', 'off'].includes(bgmPreset.toLowerCase())) {
+    const hasBgm = !['none', '', 'off'].includes(bgmPreset.toLowerCase());
+    const useSfx = Boolean(cfg.sfxEnabled) && cutTimesSec.length > 0;
+    if (hasBgm || useSfx) {
       const mergedSpeech = path.join(workDir, 'merged_speech.wav');
+      const withSfxWav = path.join(workDir, 'merged_sfx.wav');
       const finalMix = path.join(workDir, 'final_mix.wav');
       await runFfmpeg(['-i', 'merged_dry.mkv', '-vn', '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', 'merged_speech.wav'], workDir);
-      await mixBgmAutoDuck(mergedSpeech, finalMix, bgmPreset, cfg.bgmCustomPath || '', Number(cfg.bgmVolume ?? 42));
+      let baseAudio = mergedSpeech;
+      if (useSfx) {
+        try {
+          await mixTransitionSfx(mergedSpeech, cutTimesSec, withSfxWav, 0.28);
+          baseAudio = withSfxWav;
+        } catch {
+          baseAudio = mergedSpeech;
+        }
+      }
+      if (hasBgm) {
+        await mixBgmAutoDuck(baseAudio, finalMix, bgmPreset, cfg.bgmCustomPath || '', Number(cfg.bgmVolume ?? 42));
+      } else {
+        fs.copyFileSync(baseAudio, finalMix);
+      }
       await runFfmpeg([
         '-i', 'merged_dry.mkv',
         '-i', 'final_mix.wav',

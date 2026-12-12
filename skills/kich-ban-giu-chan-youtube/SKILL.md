@@ -36,7 +36,12 @@ Khi người dùng chọn preset **YouTube Giữ Chân (`youtube_pro`)** hoặc 
 | **`metric-gauge`** | Đánh giá mức độ, điểm rơi quan trọng | `title`: Tên chỉ số/kết luận<br>`points`: 2–3 ý giải thích thước đo |
 | **`chat-mockup`** | Minh họa câu lệnh AI / hội thoại hỏi–đáp | `leftLabel`: Tên cửa sổ chat<br>`points[0]`: Lệnh người dùng<br>`points[1]`: Kết quả AI<br>`points[2]`: Điểm chốt |
 
-- Phối xen kẽ thêm `svg-flowchart`, `documentary-stage`, `split-compare`, `quote-cinema` cho đa dạng.
+- Phối xen kẽ thêm `broll-cinema` (cảnh quay B-Roll toàn khung có Ken Burns mượt, thay ảnh 1 chạm), `screen-spotlight` (khung minh họa/màn hình có hộp zoom tiêu điểm), `svg-flowchart`, `documentary-stage`, `split-compare`, `quote-cinema` cho đa dạng.
+- **Đạo diễn máy quay & Nhấn mạnh (HyperFrames + Edit Kit):**
+  - `cameraMove`: `auto` (tự động đảo góc giữa các cảnh), `push_in` (đẩy vào chậm), `pull_out` (lùi ra mở rộng), `punch_in` (phóng nhấn đúng nhịp điểm rơi), `pan_left`, `pan_right`, `dutch_tilt` (nghiêng góc kịch tính), `static`.
+  - `emphasisMode`: `spotlight` (tô sáng thẻ đang đọc), `punch_zoom` (phóng to thẻ điểm rơi), `marker_highlight` (tô bút dạ quang vàng `==cụm từ==` trên `title`/`points`), `dim_focus` (làm mờ phần còn lại).
+  - `imageFit`: `stage` (hiển thị làm hình chính) hoặc `bg` (phủ làm ảnh nền mờ toàn cảnh).
+  - `transition`: `auto` hoặc chọn 13 kiểu chuyển cảnh mượt (`zoomin`, `smoothleft`, `smoothright`, `smoothup`, `fadeblack`, `dissolve`, `circleopen`, `radial`, `horzopen`…) kèm **Whoosh SFX** khi bật âm thanh chuyển cảnh.
 - **Màu sắc:** Cấm tuyệt đối màu tím/violet.
 - **Khớp 1–1 Voice–Visual:** Thứ tự câu nói trong `script` phải đi đúng thứ tự `points[0] → points[1] → points[2]` kèm từ khóa neo trùng khớp.
 

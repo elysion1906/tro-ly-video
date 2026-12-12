@@ -553,6 +553,23 @@ const html = `<!DOCTYPE html>
                   </div>
                   <textarea id="ed-script" spellcheck="false" style="height:118px;min-height:118px" placeholder="Viết lời thoại tự nhiên như đang kể chuyện…"></textarea>
                 </div>
+                <div class="section-box">
+                  <div class="row-between">
+                    <label style="margin:0">Hình minh họa cảnh (Thay hình 1 chạm)</label>
+                    <span class="hint" id="ed-img-status" style="font-size:10px">Chưa có ảnh</span>
+                  </div>
+                  <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+                    <img id="ed-img-thumb" src="" alt="" style="display:none;width:44px;height:30px;object-fit:cover;border-radius:5px;border:1px solid var(--border);flex-shrink:0" />
+                    <input type="file" id="file-scene-img" accept="image/*,.png,.jpg,.jpeg,.webp" hidden />
+                    <button type="button" class="btn btn-sm" id="btn-upload-scene-img">🖼️ Thay hình</button>
+                    <button type="button" class="btn btn-sm btn-teal" id="btn-ai-gen-img" title="Nhờ AI tạo ảnh minh họa điện ảnh cho cảnh này">🎨 AI Sinh Ảnh</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="btn-clear-scene-img" style="display:none">✕</button>
+                  </div>
+                  <select id="ed-image-fit" style="height:26px;padding:0 8px;font-size:10.5px" title="Vị trí hiển thị ảnh trong cảnh">
+                    <option value="stage">Hiển thị làm hình chính (B-Roll / Khung minh họa)</option>
+                    <option value="bg">Phủ làm ảnh nền mờ toàn cảnh</option>
+                  </select>
+                </div>
                 <div class="ai-dock" id="chat-dock" style="border-radius:8px;border:1px solid var(--chat-dock-border);padding:9px;background:var(--chat-dock-bg)">
                   <label style="margin:0 0 5px 0;color:var(--orange-ink)">Nhờ AI sửa cảnh này (Dùng Quota Gói)</label>
                   <div class="row" style="flex-wrap:nowrap;gap:6px">
@@ -561,20 +578,8 @@ const html = `<!DOCTYPE html>
                   </div>
                 </div>
                 <details class="adv-group">
-                  <summary><span>Ảnh minh họa, Thu giọng &amp; Nâng cao</span><span class="hint" style="font-size:10px">Mở rộng</span></summary>
+                  <summary><span>Thu giọng cảnh, Chuyển cảnh &amp; Nâng cao</span><span class="hint" style="font-size:10px">Mở rộng</span></summary>
                   <div style="display:flex;flex-direction:column;gap:8px">
-                    <div class="section-box">
-                      <div class="row-between">
-                        <label style="margin:0">Ảnh minh họa cảnh</label>
-                        <span class="hint" id="ed-img-status" style="font-size:10px">Chưa có ảnh</span>
-                      </div>
-                      <div class="row" style="gap:5px">
-                        <input type="file" id="file-scene-img" accept="image/*,.png,.jpg,.jpeg,.webp" hidden />
-                        <button type="button" class="btn btn-sm" id="btn-upload-scene-img">🖼️ Tải ảnh</button>
-                        <button type="button" class="btn btn-sm btn-teal" id="btn-ai-gen-img" title="Nhờ AI tạo ảnh minh họa điện ảnh cho cảnh này">🎨 AI Sinh Ảnh</button>
-                        <button type="button" class="btn btn-sm btn-danger" id="btn-clear-scene-img" style="display:none">✕ Xóa</button>
-                      </div>
-                    </div>
                     <div class="row" style="gap:5px">
                       <input type="file" id="file-slide-rec" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden />
                       <button type="button" class="btn btn-sm" id="btn-toggle-tp">🎤 Thu giọng cảnh</button>
@@ -585,12 +590,19 @@ const html = `<!DOCTYPE html>
                       <label>Hiệu ứng chuyển sang cảnh sau</label>
                       <select id="ed-transition" style="height:28px;padding:0 8px;font-size:11px">
                         <option value="default">Chuyển cảnh mặc định</option>
-                        <option value="fade">Hòa tan mượt</option>
-                        <option value="smoothleft">Trượt ngang mượt</option>
-                        <option value="smoothup">Trượt lên mượt</option>
-                        <option value="circleopen">Mở vòng tròn</option>
-                        <option value="zoomin">Zoom vào</option>
-                        <option value="dissolve">Hạt tan</option>
+                        <option value="fade">Hòa tan mượt (Fade)</option>
+                        <option value="fadeblack">Mờ qua đen điện ảnh</option>
+                        <option value="zoomin">Zoom vào mượt (Zoom In)</option>
+                        <option value="smoothleft">Trượt ngang trái (Smooth Left)</option>
+                        <option value="smoothright">Trượt ngang phải (Smooth Right)</option>
+                        <option value="smoothup">Trượt lên mượt (Smooth Up)</option>
+                        <option value="smoothdown">Trượt xuống mượt (Smooth Down)</option>
+                        <option value="dissolve">Hạt tan (Dissolve)</option>
+                        <option value="circleopen">Mở vòng tròn (Iris Open)</option>
+                        <option value="wipeleft">Quét ngang trái (Wipe Left)</option>
+                        <option value="wiperight">Quét ngang phải (Wipe Right)</option>
+                        <option value="radial">Xoay tia điện ảnh (Radial)</option>
+                        <option value="horzopen">Mở rèm ngang (Horz Open)</option>
                       </select>
                     </div>
                     <div class="row" style="gap:5px;padding-top:4px;border-top:1px solid var(--border)">
@@ -819,6 +831,7 @@ const html = `<!DOCTYPE html>
                     </div>
                     <div class="range-row"><input type="range" id="bgm-vol-range" min="0" max="100" step="2" value="42" /><span class="range-val" id="val-bgm-vol">42%</span></div>
                     <audio id="bgm-only-audio" controls style="width:100%;height:30px;display:none;margin-top:4px"></audio>
+                    <label class="chk" style="margin-top:6px"><input type="checkbox" id="set-sfx-enabled" /> 🔊 Âm thanh chuyển cảnh điện ảnh (Whoosh SFX)</label>
                   </div>
                 </div>
 
@@ -862,10 +875,40 @@ const html = `<!DOCTYPE html>
                       <span>Obsidian · Hổ phách · Sâu</span>
                     </button>
                   </div>
-                  <button type="button" class="preset-card" id="btn-preset-ytpro" style="width:100%;margin-top:6px;border-color:rgba(20,184,166,0.45)" title="Phối 5 Shot động mới (Gạch bỏ, Cột so sánh, Đồng hồ đo, Chat AI, Lộ trình) & chuyển động mượt HyperFrames">
-                    <strong>🚀 YouTube Giữ Chân (5 Shot động mới)</strong>
-                    <span>Hook 15s · Chuyển mượt expoOut · Không lặp mẫu</span>
-                  </button>
+                  <div class="preset-cards" style="margin-top:6px">
+                    <button type="button" class="preset-card" id="btn-preset-ytpro" style="border-color:rgba(20,184,166,0.45)" title="Phối 5 Shot động mới (Gạch bỏ, Cột so sánh, Đồng hồ đo, Chat AI, Lộ trình) & chuyển động mượt HyperFrames">
+                      <strong>🚀 YouTube Giữ Chân</strong>
+                      <span>5 Shot động · Không lặp</span>
+                    </button>
+                    <button type="button" class="preset-card" id="btn-preset-cinema-pro" style="border-color:rgba(249,115,22,0.55)" title="Phối B-Roll, Tiêu điểm Zoom, góc máy đa dạng (Push-in, Punch-in, Pan), chuyển cảnh mượt & Whoosh SFX">
+                      <strong>🎥 Đạo Diễn Điện Ảnh Pro</strong>
+                      <span>Zoom máy · Whoosh SFX</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="grid-2">
+                  <div>
+                    <label>Góc máy quay (Cảnh này)</label>
+                    <select id="ed-camera-move" style="height:28px;padding:0 8px;font-size:11px">
+                      <option value="auto">Tự động phối theo cảnh</option>
+                      <option value="push_in">Đẩy vào chậm (Push-In)</option>
+                      <option value="pull_out">Lùi ra mở rộng (Pull-Out)</option>
+                      <option value="punch_in">Phóng nhấn điểm rơi (Punch-In)</option>
+                      <option value="pan_left">Lia máy sang trái (Pan Left)</option>
+                      <option value="pan_right">Lia máy sang phải (Pan Right)</option>
+                      <option value="dutch_tilt">Nghiêng góc kịch tính (Tilt)</option>
+                      <option value="static">Đứng yên (Static)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>Kiểu nhấn mạnh</label>
+                    <select id="ed-emphasis-mode" style="height:28px;padding:0 8px;font-size:11px">
+                      <option value="spotlight">Tô sáng thẻ đang đọc</option>
+                      <option value="punch_zoom">Phóng to thẻ điểm rơi</option>
+                      <option value="marker_highlight">Bút dạ quang (==từ khóa==)</option>
+                      <option value="dim_focus">Làm mờ phần còn lại</option>
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <label>Khung hình Video</label>
@@ -1059,11 +1102,20 @@ const html = `<!DOCTYPE html>
                 <label>Chuyển cảnh chung</label>
                 <select id="exp-tr">
                   <option value="auto">Tự động phối chuyển cảnh điện ảnh (Khuyên dùng)</option>
-                  <option value="fade">Hòa tan mượt (Crossfade 0.6s)</option>
-                  <option value="smoothleft">Trượt ngang mượt</option>
+                  <option value="fade">Hòa tan mượt (Fade)</option>
+                  <option value="fadeblack">Mờ qua đen điện ảnh</option>
+                  <option value="zoomin">Zoom vào mượt (Zoom In)</option>
+                  <option value="smoothleft">Trượt ngang trái</option>
+                  <option value="smoothright">Trượt ngang phải</option>
                   <option value="smoothup">Trượt lên mượt</option>
-                  <option value="zoomin">Zoom vào</option>
-                  <option value="dipblack">Mờ qua đen (Nhanh nhất)</option>
+                  <option value="smoothdown">Trượt xuống mượt</option>
+                  <option value="dissolve">Hạt tan (Dissolve)</option>
+                  <option value="circleopen">Mở vòng tròn</option>
+                  <option value="wipeleft">Quét ngang trái</option>
+                  <option value="wiperight">Quét ngang phải</option>
+                  <option value="radial">Xoay tia điện ảnh</option>
+                  <option value="horzopen">Mở rèm ngang</option>
+                  <option value="dipblack">Mờ nhanh qua đen</option>
                   <option value="none">Cắt thẳng (Nhanh nhất)</option>
                 </select>
               </div>

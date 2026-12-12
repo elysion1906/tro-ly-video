@@ -1502,6 +1502,48 @@ export async function mixBgmAutoDuck(speechWav, outWav, bgmPreset = 'documentary
   }
 }
 
+export async function mixTransitionSfx(speechWav, cutTimesSec = [], outWav, sfxVolume = 0.28) {
+  const validCuts = (Array.isArray(cutTimesSec) ? cutTimesSec : [])
+    .map((t) => Number(t))
+    .filter((t) => Number.isFinite(t) && t > 0.4)
+    .slice(0, 30);
+  if (!validCuts.length) {
+    fs.copyFileSync(speechWav, outWav);
+    return outWav;
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ttai-sfx-'));
+  try {
+    const whooshWav = path.join(tmpDir, 'whoosh.wav');
+    const vol = Math.max(0.05, Math.min(0.85, Number(sfxVolume || 0.28)));
+    await runFfmpeg([
+      '-f', 'lavfi', '-i', 'anoisesrc=color=pink:duration=0.36:sample_rate=48000',
+      '-af', `aformat=channel_layouts=stereo,highpass=f=220,lowpass=f=1800,afade=t=in:st=0:d=0.14:curve=qsin,afade=t=out:st=0.18:d=0.18:curve=qsin,volume=${vol}`,
+      '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le',
+      whooshWav,
+    ]);
+
+    const delays = validCuts.map((t, idx) => {
+      const ms = Math.max(0, Math.round((t - 0.14) * 1000));
+      return `[1:a]adelay=${ms}|${ms}[s${idx}]`;
+    });
+    const mixInputs = ['[0:a]', ...validCuts.map((_, idx) => `[s${idx}]`)].join('');
+    const fc = `${delays.join(';')};${mixInputs}amix=inputs=${validCuts.length + 1}:duration=first:normalize=0,alimiter=limit=0.95[out]`;
+
+    await runFfmpeg([
+      '-i', speechWav,
+      '-i', whooshWav,
+      '-filter_complex', fc,
+      '-map', '[out]',
+      '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le',
+      outWav,
+    ]);
+    return outWav;
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
 let micCache = { list: null, ts: 0 };
 const VIRTUAL_MIC_RE = /virtual|voice changer|cable|vb-audio|stereo mix|what u hear|loopback|obs/i;
 
